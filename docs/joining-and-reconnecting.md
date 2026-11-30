@@ -16,7 +16,7 @@ How players join a game, what happens when their phone disconnects, and why that
 |---|---|---|
 | Apr 2022 – Mar 2026 | `69621eb`, `56d2c90` … `4a64562` | **Old.** `/join` picks the first free column and reserves it for 5s. The column page has no checks. The socket joins unconditionally. |
 | Mar 2026 – Nov 2026 | `23b93aa`, `6b72271`, `e431de3`, `f71941a` | **Reservation.** `/join` redirects to Todo, and the column route cascades to the next open column. The socket only joins if the column is still reserved, otherwise it sends `ColumnTaken` and the client restarts at `/join`. |
-| Nov 2026 – now | (uncommitted) | **Session ownership.** The session identifies the phone. A column belongs to the phone that claimed it until the facilitator frees it. Disconnecting keeps ownership. |
+| Nov 2026 – now | `ae07805` | **Session ownership.** The session identifies the phone. A column belongs to the phone that claimed it until the facilitator frees it. Disconnecting keeps ownership. |
 
 The reservation change fixed **two people ending up on the same column**, but **broke reconnecting**: a disconnect erases ownership, so a returning player is treated as a newcomer.
 
@@ -153,7 +153,7 @@ Specified by `spec/joining.spec.js` (the rules) and `spec/joining.e2e.spec.js` (
   - `DisconnectPlayer({ gameId, playerId, columnId })`: the player keeps the column. Connections are counted, so a phone that reconnects before the server notices its old socket is gone stays `connected`.
   - `FreeColumn({ gameId, columnId })`: the facilitator gives the column back to the pool.
 - **Events**: `PlayerJoined` (column claimed), `PlayerConnected` (first connection), `PlayerDisconnected` (last connection closed), `ColumnFreed`.
-- **Routes**: `/join` redirects to the player's column, or to `/full`. A player column page is only served to its owner; anyone else is redirected to `/join`. There is no reservation timeout any more.
+- **Routes**: `/join` redirects to the player's column, or to `/full`. A player column page is only served to its owner; anyone else is redirected to `/join`. There is no reservation timeout any more. The column headers on the board open a column with `?watch`: the facilitator sees that player's screen (and can click around in it) without claiming the column. A watching page connects its socket without a column, so it never gets `ColumnTaken`.
 - **Socket**: a connection from the owner's session marks the column connected. Any other session gets `ColumnTaken`, and the client restarts at `/join`.
 - **Facilitator** (`web/views/games/invite.handlebars`, `web/src/Players.js`): the invite page and the board show each column's player as connected or faded (disconnected). The invite page has a **"Free this column"** button on held columns (`POST /api/games/:gameId/columns/:columnId/free`). A player whose column is freed while their page is open is sent back to `/join`.
 

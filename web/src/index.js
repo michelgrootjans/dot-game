@@ -15,8 +15,10 @@ const $gameId = document.querySelector('[data-game-id]')
 const getQuery = (gameId) => {
   const $workColumnId = document.querySelector('[data-work-column-id]')
   const workColumnId = $workColumnId?.dataset.workColumnId
+  // Watching a player's screen from the board: follow the game without connecting as that column's player
+  const watching = $workColumnId?.dataset.watching !== undefined
 
-  return workColumnId ? { gameId, workColumnId } : { gameId }
+  return workColumnId && !watching ? { gameId, workColumnId } : { gameId }
 }
 
 const initializeGame = (gameId) => {

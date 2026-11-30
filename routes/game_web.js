@@ -84,8 +84,11 @@ const init = (application) => {
     }
 
     // A player column is only shown to the phone that owns it. Anyone else goes through /join.
+    // Except when watching (?watch, the column headers on the board): the facilitator sees the
+    // player's screen without taking the column.
+    const watching = req.query.watch !== undefined
     const isPlayerColumn = game.playerColumns.some((c) => c.columnId === columnId)
-    if (isPlayerColumn && !game.isOwnedBy(columnId, req.session.playerId)) {
+    if (isPlayerColumn && !watching && !game.isOwnedBy(columnId, req.session.playerId)) {
       res.redirect(`/games/${gameId}/join`)
       return
     }
@@ -100,18 +103,21 @@ const init = (application) => {
     if (columnType === 'todo-column') {
       res.render('games/start-work', {
         work,
+        watching,
         layout: 'mobile',
         title: work.work.title,
       })
     } else if (columnType === 'work-column') {
       res.render('games/work', {
         work,
+        watching,
         layout: 'mobile',
         title: work.work.title,
       })
     } else if (columnType === 'test-column') {
       res.render('games/test', {
         work,
+        watching,
         layout: 'mobile',
         title: work.work.title,
       })

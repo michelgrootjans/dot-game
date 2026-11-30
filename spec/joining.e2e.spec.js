@@ -139,6 +139,16 @@ describe('Joining and reconnecting over HTTP and sockets', () => {
     expect(page.messages).toContainEqual({ type: 'ColumnFreed', gameId, columnId: 'c1' })
   })
 
+  it('the facilitator can watch any column from the board, without taking it', async () => {
+    const bob = Phone()
+    await bob.scan()
+    const facilitator = Phone()
+
+    expect(await facilitator.scan(`/games/${gameId}/c1?watch`)).toBe(`/games/${gameId}/c1?watch`)
+    expect(await facilitator.scan(`/games/${gameId}/c4?watch`)).toBe(`/games/${gameId}/c4?watch`)
+    expect(await Phone().scan()).toBe(`/games/${gameId}/c2`)
+  })
+
   it('the session cookie survives the browser being closed during the debrief', async () => {
     const response = await request('GET', `/games/${gameId}/join`)
     expect(response.setCookie).toMatch(/Expires=/)
