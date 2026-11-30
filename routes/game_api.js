@@ -4,6 +4,7 @@ const { StartIteration, EndIteration } = require('../application/api/commands/it
 const { CreateGame } = require('../application/api/commands/game')
 const { CreateTask, RejectTask } = require('../application/api/commands/task')
 const { MoveTask } = require('../application/api/commands/task')
+const { FreeColumn } = require('../application/api/commands/player')
 
 const allParams = (request) => ({ ...request.body, ...request.params })
 
@@ -40,6 +41,12 @@ const init = (application) => {
   router.post('/:gameId/iterations/stop', function (req, res, next) {
     const command = EndIteration(allParams(req))
     application.execute(command)
+    res.sendStatus(200)
+  })
+
+  // The facilitator frees the column of a player who left, so a newcomer can take it
+  router.post('/:gameId/columns/:columnId/free', function (req, res, next) {
+    application.execute(FreeColumn(allParams(req)))
     res.sendStatus(200)
   })
 

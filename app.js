@@ -38,17 +38,19 @@ app.engine('handlebars', exphbs())
 app.set('views', path.join(__dirname, 'web', 'views'))
 app.set('view engine', 'handlebars')
 
-app.use(logger('dev'))
+if (process.env.NODE_ENV !== 'test') app.use(logger('dev'))
 app.use(express.json())
 app.use(express.urlencoded({ extended: false }))
 app.use(cookieParser())
-app.use(
-  session({
-    secret: 'Shh, its a secret!',
-    resave: false,
-    saveUninitialized: false,
-  })
-)
+// The session identifies a player's phone, so they get their own column back after a disconnect.
+// It outlives a browser restart: phones are often switched off during the debrief of a workshop.
+const sessionMiddleware = session({
+  secret: 'Shh, its a secret!',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: 12 * 60 * 60 * 1000 },
+})
+app.use(sessionMiddleware)
 app.use(express.static(path.join(__dirname, 'web', 'public')))
 app.use(express.static(path.join(__dirname, 'web', 'dist')))
 
@@ -76,7 +78,7 @@ const port = process.env.PORT || '3000'
 app.set('port', port)
 
 const server = http.createServer(app)
-const socket = socketApi.init(server, events, application)
+const socket = socketApi.init(server, events, application, sessionMiddleware)
 subscribe('*', socket.publish)
 
 module.exports = { server, port }

@@ -43,8 +43,11 @@ if ($gameId) {
     document.dispatchEvent(new CustomEvent(event.type, { detail: event }))
   }
 
+  const { workColumnId } = getQuery(gameId)
+  const myColumnWasFreed = (event) => event.type === 'ColumnFreed' && event.columnId === workColumnId
+
   socket.on('message', (event) => {
-    if (event.type === 'ColumnTaken') {
+    if (event.type === 'ColumnTaken' || myColumnWasFreed(event)) {
       window.location.href = `/games/${gameId}/join`
       return
     }

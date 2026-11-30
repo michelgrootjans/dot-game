@@ -20,6 +20,9 @@ const API = (gameId) => {
       start: (data) => post(`iterations`, data),
       stop: () => post(`iterations/stop`),
     },
+    column: {
+      free: (columnId) => post(`columns/${columnId}/free`),
+    },
     stats: (iterationId) => get(`iterations/${iterationId}/stats`),
   }
 }

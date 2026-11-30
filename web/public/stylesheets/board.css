@@ -129,3 +129,8 @@
     content: 'done';
 }
 
+
+/* Player seat status, see web/src/Players.js */
+.participant-disconnected {
+  opacity: 0.3;
+}

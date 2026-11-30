@@ -14,6 +14,8 @@
                     <li>
                         {{title}}
                         <span class="participants"></span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-free-column="{{columnId}}" hidden
+                                title="The player left: let a newcomer take this column">Free this column</button>
                     </li>
                 </ul>
             {{/each}}

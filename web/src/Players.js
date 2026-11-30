@@ -1,23 +1,42 @@
-const findColumn = (columnId) => document.querySelector('[data-column-id="' + columnId + '"]')
+const API = require('./API')
 
-const initialize = () => {
+// Shows, per player column, whether it is open, held by a connected player, or held by a disconnected player.
+// On the invite page, the facilitator can free a held column so a newcomer can take it.
+const statusAfter = {
+  PlayerJoined: 'disconnected',
+  PlayerConnected: 'connected',
+  PlayerDisconnected: 'disconnected',
+  ColumnFreed: 'open',
+}
+
+const initialize = (gameId) => {
   const $playerTemplate = document.getElementById('player-template')
   if (!$playerTemplate) return
 
-  document.addEventListener('PlayerJoined', ({ detail }) => {
-    const $column = findColumn(detail.columnId)
-    if (!$column) return
-    const $newPlayer = $playerTemplate.content.firstElementChild.cloneNode(true)
+  const api = API(gameId)
 
-    $column.querySelector('.participants').append($newPlayer)
-  })
+  const showStatus = (columnId, status) => {
+    document.querySelectorAll(`[data-column-id="${columnId}"] .participants`).forEach(($participants) => {
+      $participants.replaceChildren()
+      if (status !== 'open') {
+        const $player = $playerTemplate.content.firstElementChild.cloneNode(true)
+        $player.classList.add(`participant-${status}`)
+        $player.title = status
+        $participants.append($player)
+      }
+    })
+    document.querySelectorAll(`[data-free-column="${columnId}"]`).forEach(($button) => {
+      $button.hidden = status === 'open'
+    })
+  }
 
-  document.addEventListener('PlayerLeft', ({ detail }) => {
-    const $column = findColumn(detail.columnId)
-    if (!$column) return
+  Object.entries(statusAfter).forEach(([eventType, status]) =>
+    document.addEventListener(eventType, ({ detail }) => showStatus(detail.columnId, status))
+  )
 
-    $column.querySelector('.participants').firstElementChild.remove()
-  })
+  document
+    .querySelectorAll('[data-free-column]')
+    .forEach(($button) => $button.addEventListener('click', () => api.column.free($button.dataset.freeColumn)))
 }
 
 module.exports = { initialize }

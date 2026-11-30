@@ -15,9 +15,10 @@ How players join a game, what happens when their phone disconnects, and why that
 | Period | Commits | Behaviour |
 |---|---|---|
 | Apr 2022 – Mar 2026 | `69621eb`, `56d2c90` … `4a64562` | **Old.** `/join` picks the first free column and reserves it for 5s. The column page has no checks. The socket joins unconditionally. |
-| Mar 2026 – now | `23b93aa`, `6b72271`, `e431de3`, `f71941a` | **Current.** `/join` redirects to Todo, and the column route cascades to the next open column. The socket only joins if the column is still reserved, otherwise it sends `ColumnTaken` and the client restarts at `/join`. |
+| Mar 2026 – Nov 2026 | `23b93aa`, `6b72271`, `e431de3`, `f71941a` | **Reservation.** `/join` redirects to Todo, and the column route cascades to the next open column. The socket only joins if the column is still reserved, otherwise it sends `ColumnTaken` and the client restarts at `/join`. |
+| Nov 2026 – now | (uncommitted) | **Session ownership.** The session identifies the phone. A column belongs to the phone that claimed it until the facilitator frees it. Disconnecting keeps ownership. |
 
-The change fixed **two people ending up on the same column**, but **broke reconnecting**: a disconnect erases ownership, so a returning player is treated as a newcomer.
+The reservation change fixed **two people ending up on the same column**, but **broke reconnecting**: a disconnect erases ownership, so a returning player is treated as a newcomer.
 
 ## Old algorithm: reconnecting works (by accident)
 
@@ -76,9 +77,9 @@ sequenceDiagram
 - No protection. Anyone with a column URL could open that column, and two players could share one (count = 2).
 - If someone scanned the QR code during the debrief, `findFreeWork` would hand them a column whose owner's phone was off.
 
-## Current algorithm: players get shuffled
+## Reservation algorithm (Mar – Nov 2026): players get shuffled
 
-Relevant code: `routes/game_web.js` (`/join` → Todo, cascade via `game.nextPlayerColumn`, `/full`), `socketapi.js` (`isColumnReserved` check, `ColumnTaken`), `web/src/index.js` (redirect to `/join` on `ColumnTaken`).
+Relevant code at `8a5c8fc`: `routes/game_web.js` (`/join` → Todo, cascade via `game.nextPlayerColumn`, `/full`), `socketapi.js` (`isColumnReserved` check, `ColumnTaken`), `web/src/index.js` (redirect to `/join` on `ColumnTaken`).
 
 ```mermaid
 sequenceDiagram
@@ -135,20 +136,26 @@ sequenceDiagram
 
 Whoever wakes up first takes the earliest free column.
 
-**Other issues in the current code:**
+**Other issues in that code:**
 
 - `Column.reserve()` starts a `setTimeout` that is never cancelled. A timer left over from an earlier reservation can clear a newer one, which bounces the player with `ColumnTaken`.
 - If loading the page and connecting the socket takes longer than 5s, the reservation runs out and the player is bounced.
 
-## Proposed design: session-based column ownership
+## Current design: session-based column ownership
 
-**Status: proposal, not implemented.**
+Specified by `spec/joining.spec.js` (the rules) and `spec/joining.e2e.spec.js` (HTTP, cookie and socket wiring).
 
-- **Identity:** use `express-session` (already set up in `app.js`). Claiming a column stores `seats[gameId] = columnId` in the session. The session is shared with socket.io via `io.engine.use(sessionMiddleware)`. Give the cookie a `maxAge` (e.g. 12h): a browser-session cookie can be thrown away when the phone kills the browser during the debrief.
-- **Ownership:** each column holds `ownerId` and `connected`. A column is *open* only when it has no owner. A disconnect sets `connected = false` but **keeps the owner**.
-- **Routes:** `/join` and `/:gameId/:columnId` check the session first. An owner goes straight to their column. Anyone else is cascaded past owned columns. A column is claimed as soon as the page is requested, which replaces the 5s reservation and its race conditions.
-- **Socket:** a connection from the owner's session marks the column connected. Any other session gets `ColumnTaken`.
-- **Facilitator:** the invite page shows each column as connected or disconnected, with a **"Free this column"** button. Freeing clears the owner and broadcasts an event.
+- **Identity** (`app.js`, `routes/game_web.js`): the first visit to `/join` gives the phone a `playerId` in its `express-session`. The session cookie has a 12h `maxAge`, so it survives the phone killing the browser during the debrief. The session is shared with socket.io in `socketapi.js`.
+- **Ownership** (`application/domain/Game.js`): each player column holds an `ownerId` and a number of open `connections`. A column is *open* only when it has no owner. Its status is `open`, `connected` or `disconnected`.
+- **Commands** (`application/api/commands/player.js`):
+  - `JoinGame({ gameId, playerId })`: returns the player's own column, or claims the first open one (todo first). Returns `undefined` when the game is full.
+  - `ConnectPlayer({ gameId, playerId, columnId })`: returns `false` when the player doesn't own that column.
+  - `DisconnectPlayer({ gameId, playerId, columnId })`: the player keeps the column. Connections are counted, so a phone that reconnects before the server notices its old socket is gone stays `connected`.
+  - `FreeColumn({ gameId, columnId })`: the facilitator gives the column back to the pool.
+- **Events**: `PlayerJoined` (column claimed), `PlayerConnected` (first connection), `PlayerDisconnected` (last connection closed), `ColumnFreed`.
+- **Routes**: `/join` redirects to the player's column, or to `/full`. A player column page is only served to its owner; anyone else is redirected to `/join`. There is no reservation timeout any more.
+- **Socket**: a connection from the owner's session marks the column connected. Any other session gets `ColumnTaken`, and the client restarts at `/join`.
+- **Facilitator** (`web/views/games/invite.handlebars`, `web/src/Players.js`): the invite page and the board show each column's player as connected or faded (disconnected). The invite page has a **"Free this column"** button on held columns (`POST /api/games/:gameId/columns/:columnId/free`). A player whose column is freed while their page is open is sent back to `/join`.
 
 ```mermaid
 sequenceDiagram
@@ -163,16 +170,16 @@ sequenceDiagram
 
     rect rgb(230, 240, 255)
     Note over A,C: Round 1 - joining claims ownership
-    B->>H: GET /join (no seat in session)
+    B->>H: GET /join (new session)
     H->>C: first unowned column = Todo
     Note over C: Todo owner=B
-    H-->>B: 302 /games/g/todo + session seat=todo
+    H-->>B: 302 /games/g/todo
     B->>S: connect (session B)
     S->>C: owner matches - connected
-    A->>H: GET /join (no seat in session)
+    A->>H: GET /join (new session)
     H->>C: first unowned column = Dev
     Note over C: Dev owner=A
-    H-->>A: 302 /games/g/dev + session seat=dev
+    H-->>A: 302 /games/g/dev
     A->>S: connect (session A)
     S->>C: owner matches - connected
     end
@@ -199,18 +206,18 @@ sequenceDiagram
     H->>C: Todo owner=none
     S-->>F: ColumnFreed - invite page updates
     F->>F: show QR code again
-    N->>H: GET /join (no seat in session)
+    N->>H: GET /join (new session)
     H->>C: first unowned column = Todo
     Note over C: Todo owner=N
-    H-->>N: 302 /games/g/todo + session seat=todo
+    H-->>N: 302 /games/g/todo
     N->>S: connect (session N)
     S->>C: owner matches - connected
     end
 
     rect rgb(245, 245, 245)
     Note over B,C: Later - B comes back
-    B->>H: GET /join (session seat=todo)
-    H->>C: owner of Todo is N, not B - seat is stale
+    B->>H: GET /join (session B)
+    H->>C: B owns no column
     C-->>H: no unowned columns
     H-->>B: 302 /games/g/full
     end

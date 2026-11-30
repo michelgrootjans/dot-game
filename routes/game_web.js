@@ -2,10 +2,18 @@ const express = require('express')
 
 const { CreateGame } = require('../application/api/commands/game')
 const { FindWork } = require('../application/api/commands/iteration')
+const { JoinGame } = require('../application/api/commands/player')
+const { v4: uuid } = require('uuid')
 const router = express.Router()
 
 const allParams = (request) => ({ ...request.body, ...request.params })
 const basePath = (req) => req.protocol + '://' + req.get('host')
+
+// A player is a phone, identified by its session. See docs/joining-and-reconnecting.md
+const playerIdOf = (req) => {
+  if (!req.session.playerId) req.session.playerId = uuid()
+  return req.session.playerId
+}
 
 const init = (application) => {
   router.post('/', function (req, res, next) {
@@ -37,7 +45,12 @@ const init = (application) => {
       res.status(404).render('games/not-found', { layout: 'mobile', title: 'Game Not Found' })
       return
     }
-    res.redirect(`/games/${gameId}/${game.playerColumns[0].columnId}`)
+    const columnId = application.execute(JoinGame({ gameId, playerId: playerIdOf(req) }))
+    if (columnId) {
+      res.redirect(`/games/${gameId}/${columnId}`)
+    } else {
+      res.redirect(`/games/${gameId}/full`)
+    }
   })
 
   router.get('/:gameId', function (req, res, next) {
@@ -70,19 +83,11 @@ const init = (application) => {
       return
     }
 
-    const playerColumn = game.playerColumns.find((c) => c.columnId === columnId)
-    if (playerColumn) {
-      if (playerColumn.isOpen()) {
-        playerColumn.reserve(5000)
-      } else {
-        const next = game.nextPlayerColumn(columnId)
-        if (next) {
-          res.redirect(`/games/${gameId}/${next.columnId}`)
-        } else {
-          res.redirect(`/games/${gameId}/full`)
-        }
-        return
-      }
+    // A player column is only shown to the phone that owns it. Anyone else goes through /join.
+    const isPlayerColumn = game.playerColumns.some((c) => c.columnId === columnId)
+    if (isPlayerColumn && !game.isOwnedBy(columnId, req.session.playerId)) {
+      res.redirect(`/games/${gameId}/join`)
+      return
     }
 
     const work = application.execute(FindWork(params))

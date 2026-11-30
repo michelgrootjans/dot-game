@@ -2,7 +2,7 @@ const { CreateGameHandler } = require('./domain/gameHandlers')
 const { StartIterationHandler, EndIterationHandler, IterationProcessManager } = require('./domain/iterationHandlers')
 const { CreateTaskHandler, MoveTaskHandler, FindWorkHandler, RejectTaskHandler } = require('./domain/taskHandlers')
 const { StatsProcessManager } = require('./domain/StatsProcessManager')
-const { JoinGameHandler, LeaveGameHandler } = require('./domain/PlayerHandlers')
+const { JoinGameHandler, ConnectPlayerHandler, DisconnectPlayerHandler, FreeColumnHandler } = require('./domain/PlayerHandlers')
 
 const intializeGames = ({ games, delay, publish, subscribe, events }) => {
   subscribe('*', events.store)
@@ -14,7 +14,9 @@ const intializeGames = ({ games, delay, publish, subscribe, events }) => {
     EndIteration: EndIterationHandler(games, publish),
 
     JoinGame: JoinGameHandler(games, publish),
-    LeaveGame: LeaveGameHandler(games, publish),
+    ConnectPlayer: ConnectPlayerHandler(games, publish),
+    DisconnectPlayer: DisconnectPlayerHandler(games, publish),
+    FreeColumn: FreeColumnHandler(games, publish),
 
     CreateTask: CreateTaskHandler(games, publish),
     MoveTask: MoveTaskHandler(games, publish),

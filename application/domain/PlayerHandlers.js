@@ -1,17 +1,41 @@
 const JoinGameHandler = (games, publish) => {
-  const execute = ({ columnId, gameId }) => {
-    games.find(gameId)?.join(columnId)
-    publish({ type: 'PlayerJoined', gameId, columnId })
+  const execute = ({ gameId, playerId }) => {
+    const game = games.find(gameId)
+    if (!game || !playerId) return undefined
+    const { columnId, claimed } = game.joinAsPlayer(playerId)
+    if (claimed) publish({ type: 'PlayerJoined', gameId, columnId })
+    return columnId
   }
   return { execute }
 }
 
-const LeaveGameHandler = (games, publish) => {
-  const execute = ({ columnId, gameId }) => {
-    games.find(gameId)?.leave(columnId)
-    publish({ type: 'PlayerLeft', gameId, columnId })
+const ConnectPlayerHandler = (games, publish) => {
+  const execute = ({ gameId, playerId, columnId }) => {
+    const game = games.find(gameId)
+    if (!game) return false
+    const { accepted, firstConnection } = game.connectPlayer(playerId, columnId)
+    if (firstConnection) publish({ type: 'PlayerConnected', gameId, columnId })
+    return accepted
   }
   return { execute }
 }
 
-module.exports = { JoinGameHandler, LeaveGameHandler }
+const DisconnectPlayerHandler = (games, publish) => {
+  const execute = ({ gameId, playerId, columnId }) => {
+    const game = games.find(gameId)
+    if (!game) return
+    const { lastConnection } = game.disconnectPlayer(playerId, columnId)
+    if (lastConnection) publish({ type: 'PlayerDisconnected', gameId, columnId })
+  }
+  return { execute }
+}
+
+const FreeColumnHandler = (games, publish) => {
+  const execute = ({ gameId, columnId }) => {
+    const game = games.find(gameId)
+    if (game?.freeColumn(columnId)) publish({ type: 'ColumnFreed', gameId, columnId })
+  }
+  return { execute }
+}
+
+module.exports = { JoinGameHandler, ConnectPlayerHandler, DisconnectPlayerHandler, FreeColumnHandler }

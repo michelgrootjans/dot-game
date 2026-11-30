@@ -7,34 +7,31 @@ const { Puzzle } = require('./Puzzle')
 
 const minutes = 60 * 1000
 
+// A player column is owned by the player who joined it, until the facilitator frees it.
+// Disconnecting (e.g. a phone switched off during the debrief) does not give up ownership.
 const Column = (state) => {
-  state.numberOfAssignments = state.numberOfAssignments || 0
+  state.connections = state.connections || 0
 
-  const reserve = (timeout = 5000) => {
-    state.reserved = true
-    setTimeout(() => (state.reserved = false), timeout)
+  const isOpen = () => !state.ownerId
+  const isOwnedBy = (playerId) => !!playerId && state.ownerId === playerId
+  const claim = (playerId) => (state.ownerId = playerId)
+  const connect = () => ++state.connections
+  const disconnect = () => (state.connections = Math.max(0, state.connections - 1))
+  const free = () => {
+    state.ownerId = undefined
+    state.connections = 0
   }
-
-  const join = () => {
-    state.numberOfAssignments++
-    state.reserved = false
-  }
-
-  const leave = () => {
-    state.numberOfAssignments--
-    state.reserved = false
-  }
-
-  const isOpen = () => state.numberOfAssignments === 0 && !state.reserved
-  const isReserved = () => state.numberOfAssignments === 0 && state.reserved
+  const status = () => (isOpen() ? 'open' : state.connections > 0 ? 'connected' : 'disconnected')
 
   return {
     ...state,
-    join,
-    leave,
     isOpen,
-    isReserved,
-    reserve,
+    isOwnedBy,
+    claim,
+    connect,
+    disconnect,
+    free,
+    status,
   }
 }
 
@@ -52,20 +49,36 @@ const Game = (state) => {
   const puzzleColumns = columns.filter((column) => column.difficulty > 0)
 
   const isOpen = () => playerColumns.some((c) => c.isOpen())
-  const join = (columnId) => findColumn(columnId).join()
-  const leave = (columnId) => findColumn(columnId).leave()
-  const nextPlayerColumn = (columnId) => {
-    const idx = playerColumns.findIndex((c) => c.columnId === columnId)
-    return idx >= 0 ? playerColumns[idx + 1] : undefined
+  const findPlayerColumn = (columnId) => playerColumns.find((c) => c.columnId === columnId)
+  const columnOwnedBy = (playerId) => playerColumns.find((c) => c.isOwnedBy(playerId))
+  const isOwnedBy = (columnId, playerId) => findPlayerColumn(columnId)?.isOwnedBy(playerId) ?? false
+
+  // Returns the player's own column, or claims the first open one. Undefined when the game is full.
+  const joinAsPlayer = (playerId) => {
+    const owned = columnOwnedBy(playerId)
+    if (owned) return { columnId: owned.columnId, claimed: false }
+    const open = playerColumns.find((c) => c.isOpen())
+    if (!open) return { columnId: undefined, claimed: false }
+    open.claim(playerId)
+    return { columnId: open.columnId, claimed: true }
   }
-  const isColumnReserved = (columnId) =>
-    playerColumns.find((c) => c.columnId === columnId)?.isReserved() ?? false
-  const findFreeWork = (timeout = 5000) => {
-    const column = playerColumns.find((c) => c.isOpen())
-    if (column) column.reserve(timeout)
-    return column?.columnId
+  const connectPlayer = (playerId, columnId) => {
+    const column = findPlayerColumn(columnId)
+    if (!column?.isOwnedBy(playerId)) return { accepted: false }
+    return { accepted: true, firstConnection: column.connect() === 1 }
   }
-  const assignments = () => playerColumns
+  const disconnectPlayer = (playerId, columnId) => {
+    const column = findPlayerColumn(columnId)
+    if (!column?.isOwnedBy(playerId)) return { accepted: false }
+    return { accepted: true, lastConnection: column.disconnect() === 0 }
+  }
+  const freeColumn = (columnId) => {
+    const column = findPlayerColumn(columnId)
+    if (!column || column.isOpen()) return false
+    column.free()
+    return true
+  }
+  const seats = () => playerColumns.map((c) => ({ columnId: c.columnId, title: c.title, status: c.status() }))
 
   const findTask = (taskId) => state.tasks.find((t) => t.taskId === taskId)
   const findColumn = (columnId) => columns.find((c) => c.columnId === columnId)
@@ -184,12 +197,12 @@ const Game = (state) => {
     playerColumns,
 
     isOpen,
-    join,
-    leave,
-    nextPlayerColumn,
-    isColumnReserved,
-    findFreeWork,
-    assignments,
+    isOwnedBy,
+    joinAsPlayer,
+    connectPlayer,
+    disconnectPlayer,
+    freeColumn,
+    seats,
 
     startIteration,
     endIteration,
