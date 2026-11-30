@@ -9,6 +9,7 @@ import IterationStats from './IterationStats'
 import Testing from './Testing'
 import Players from './Players'
 import IterationTimeline from './IterationTimeline'
+import ColumnCounters from './ColumnCounters'
 
 const $gameId = document.querySelector('[data-game-id]')
 
@@ -32,6 +33,7 @@ const initializeGame = (gameId) => {
   IterationStats.initialize(gameId)
   Players.initialize(gameId)
   IterationTimeline.initialize()
+  ColumnCounters.initialize()
 }
 
 if ($gameId) {

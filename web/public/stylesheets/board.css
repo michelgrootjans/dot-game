@@ -134,3 +134,17 @@
 .participant-disconnected {
   opacity: 0.3;
 }
+
+
+/* Card count per column, see web/src/ColumnCounters.js */
+.column-count {
+    float: right;
+    min-width: 1.6em;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.07);
+    color: #3d4f6b;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0;
+}
