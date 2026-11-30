@@ -15,3 +15,24 @@
     width: 120px;
     height: 120px;
 }
+
+/* Card count per column, see web/src/ColumnCounters.js */
+h1:has(> .column-count) {
+    display: flex;
+    align-items: center;
+}
+
+.column-count {
+    flex-shrink: 0;
+    margin-left: 0.4em;
+    min-width: 1.6em;
+    padding: 0 10px;
+    display: inline-block;
+    vertical-align: middle;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.08);
+    font-size: 0.6em;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+}

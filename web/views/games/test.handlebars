@@ -1,6 +1,4 @@
 <div class="container" data-game-id="{{work.gameId}}" data-work-column-id="{{work.work.columnId}}"{{#if watching}} data-watching{{/if}}>
-    <h1>{{work.work.title}}</h1>
-
     <div class="row">
         <progress value="" id="progressbar"></progress>
     </div>
@@ -11,6 +9,7 @@
             <div class="tasks"></div>
         </div>
         <div id="testspace" class="col-6 workspace" data-column-id="{{work.work.columnId}}" data-column-difficulty="{{work.work.difficulty}}">
+            <h1>{{work.work.title}}</h1>
             <h2>Testing</h2>
             <div class="tasks"></div>
         </div>
@@ -23,7 +22,7 @@
           <div class="tasks"></div>
         </div>
 
-        <div id="outbox" class="wait-column col-6" data-column-id="{{work.outbox.columnId}}">
+        <div id="outbox" class="wait-column col-6" data-column-id="{{work.outbox.columnId}}" data-column-type="{{work.outbox.columnType}}">
             <h2>Done</h2>
             <div class="tasks"></div>
         </div>
