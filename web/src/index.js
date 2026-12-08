@@ -1,15 +1,15 @@
-import { io } from 'socket.io-client'
-import CreateTask from './CreateTask'
-import StartIteration from './StartIteration'
-import ProgressBar from './ProgressBar'
-import Columns from './Column'
-import Charts from './Charts'
-import Workspace from './Workspace'
-import IterationStats from './IterationStats'
-import Testing from './Testing'
-import Players from './Players'
-import IterationTimeline from './IterationTimeline'
-import ColumnCounters from './ColumnCounters'
+const { io } = require('socket.io-client')
+const CreateTask = require('./CreateTask')
+const StartIteration = require('./StartIteration')
+const ProgressBar = require('./ProgressBar')
+const Columns = require('./Column')
+const Charts = require('./Charts')
+const Workspace = require('./Workspace')
+const IterationStats = require('./IterationStats')
+const Testing = require('./Testing')
+const Players = require('./Players')
+const IterationTimeline = require('./IterationTimeline')
+const ColumnCounters = require('./ColumnCounters')
 
 const $gameId = document.querySelector('[data-game-id]')
 
@@ -22,19 +22,29 @@ const getQuery = (gameId) => {
   return workColumnId && !watching ? { gameId, workColumnId } : { gameId }
 }
 
-const initializeGame = (gameId) => {
-  StartIteration.initialize(gameId)
-  CreateTask.initialize(gameId)
-  Columns.initialize()
-  Workspace.initialize()
-  Testing.initialize()
-  Charts.initialize(gameId)
-  ProgressBar.initialize()
-  IterationStats.initialize(gameId)
-  Players.initialize(gameId)
-  IterationTimeline.initialize()
-  ColumnCounters.initialize()
-}
+const modules = [
+  StartIteration,
+  CreateTask,
+  Columns,
+  Workspace,
+  Testing,
+  Charts,
+  ProgressBar,
+  IterationStats,
+  Players,
+  IterationTimeline,
+  ColumnCounters,
+]
+
+// Each module sets itself up on its own: a bug in one must not stop the page from following the game
+const initializeGame = (gameId) =>
+  modules.forEach((module) => {
+    try {
+      module.initialize(gameId)
+    } catch (error) {
+      console.error(error)
+    }
+  })
 
 if ($gameId) {
   const gameId = $gameId.dataset.gameId

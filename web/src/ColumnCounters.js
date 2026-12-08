@@ -7,18 +7,19 @@ const createCounter = ($title, countedColumns) => {
   return { $count, countedColumns }
 }
 
-const boardCounters = ($board) =>
-  Array.from($board.querySelectorAll('h2')).map(($title) => createCounter($title, [$title.parentElement]))
+const boardCounters = ($board) => Array.from($board.querySelectorAll('h2')).map(($title) => createCounter($title, [$title.parentElement]))
 
-// A player's phone shows the board column they work on: their workspace, plus their outbox
+// A player's phone shows the board column they work on: their own column, plus their outbox
 // when the board groups it under the same header (a wait column, not the next player's column)
 const phoneCounters = ($container) => {
+  const $title = $container.querySelector('h1')
+  if (!$title) return []
   const $outbox = document.getElementById('outbox')
   const countedColumns = [
-    $container.querySelector('.workspace'),
+    $container.querySelector(`[data-column-id="${$container.dataset.workColumnId}"]`),
     $outbox?.dataset.columnType === 'wait-column' ? $outbox : null,
   ].filter(Boolean)
-  return [createCounter($container.querySelector('h1'), countedColumns)]
+  return [createCounter($title, countedColumns)]
 }
 
 const initialize = () => {
@@ -29,10 +30,7 @@ const initialize = () => {
 
   const update = () => {
     counters.forEach(({ $count, countedColumns }) => {
-      $count.textContent = countedColumns.reduce(
-        (sum, $column) => sum + $column.querySelectorAll('.tasks > *').length,
-        0
-      )
+      $count.textContent = countedColumns.reduce((sum, $column) => sum + $column.querySelectorAll('.tasks > *').length, 0)
     })
   }
 
