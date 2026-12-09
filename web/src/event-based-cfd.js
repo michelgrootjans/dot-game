@@ -53,6 +53,7 @@ Chart.register(
 )
 
 const taskLifecycle = require('./TaskLifecycle')
+const taskAge = require('./TaskAge')
 const leadTimeProjection = require('./LeadTimeProjection')
 
 const drawArrowHead = (ctx, from, to) => {
@@ -123,7 +124,8 @@ const projectionPlugin = (state) => ({
   },
 })
 
-// Draws the selected task's arrow over the bands: one arrow per segment, from bump to bump
+// Draws the selected task's arrow over the bands: one arrow per segment, from bump to bump,
+// labelled above with its lead time, or its age while it is still in progress
 const lifecyclePlugin = {
   id: 'lifecycle',
   afterDatasetsDraw(chart, args, options) {
@@ -143,6 +145,21 @@ const lifecyclePlugin = {
       ctx.lineTo(to.x, to.y)
       ctx.stroke()
       drawArrowHead(ctx, from, to)
+    }
+
+    const age = options.age?.()
+    if (age) {
+      const seconds = Math.round(age.seconds * 10) / 10
+      const text = age.finished ? `lead time ${seconds} s` : `age ${seconds} s`
+      ctx.font = '12px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'bottom'
+      const halfWidth = ctx.measureText(text).width / 2
+      const { left, right, top } = chart.chartArea
+      const middle = (Math.min(...pixels.map((p) => p.x)) + Math.max(...pixels.map((p) => p.x))) / 2
+      const x = Math.min(Math.max(middle, left + halfWidth), right - halfWidth)
+      const y = Math.max(Math.min(...pixels.map((p) => p.y)) - 6, top + 14)
+      ctx.fillText(text, x, y)
     }
     ctx.restore()
   },
@@ -219,6 +236,12 @@ const Cfd = (context) => {
     })
   }
 
+  const selectedTaskAge = () => {
+    const data = iterationData[displayIterationId]
+    if (!data || selectedTaskId === null) return null
+    return taskAge({ terminalBands: data.terminalBands, moves: data.moves, taskId: selectedTaskId, until: shownUntil })
+  }
+
   // Little's Law at the time the chart is drawn up to, from the counts shown there
   let projection = null
   const projectAt = (data, record) => {
@@ -246,7 +269,7 @@ const Cfd = (context) => {
 
   const chart = new Chart(context, {
     ...config,
-    options: { ...config.options, plugins: { ...config.options.plugins, lifecycle: { points: lifecyclePoints } } },
+    options: { ...config.options, plugins: { ...config.options.plugins, lifecycle: { points: lifecyclePoints, age: selectedTaskAge } } },
     plugins: [lifecyclePlugin, projectionPlugin(projectionState)],
   })
 
@@ -258,9 +281,7 @@ const Cfd = (context) => {
 
   const endOfIteration = (data) => data.endSeconds ?? data.durationSeconds
   const targetMax = (data) =>
-    leadTimeShown && projection
-      ? Math.max(endOfIteration(data), Math.ceil(projection.meet.x / 10) * 10)
-      : endOfIteration(data)
+    leadTimeShown && projection ? Math.max(endOfIteration(data), Math.ceil(projection.meet.x / 10) * 10) : endOfIteration(data)
 
   const applyTimeAxis = (data, max) => {
     const x = chart.options.scales.x
@@ -314,14 +335,11 @@ const Cfd = (context) => {
   const render = (iterationId, upToSeconds = Infinity) => {
     const data = iterationData[iterationId]
     if (!data) return
-    const points =
-      upToSeconds === Infinity
-        ? data.history
-        : data.history.filter((p) => p.time <= upToSeconds)
+    const points = upToSeconds === Infinity ? data.history : data.history.filter((p) => p.time <= upToSeconds)
     chart.data.datasets.forEach((ds) => {
       ds.data = points.map((p) => ({ x: p.time, y: p[ds.label] ?? 0 }))
     })
-    shownUntil = upToSeconds === Infinity ? (data.history.at(-1)?.time ?? 0) : upToSeconds
+    shownUntil = upToSeconds === Infinity ? data.history.at(-1)?.time ?? 0 : upToSeconds
     projection = projectAt(data, points.at(-1))
     // A running animation takes the new target along by itself
     if (frame === null) applyTimeAxis(data, targetMax(data))
@@ -337,9 +355,7 @@ const Cfd = (context) => {
       counts: Object.fromEntries(detail.columns.map((c) => [c.taskName, 0])),
       history: [],
       moves: [],
-      terminalBands: detail.columns
-        .filter((c) => c.columnType === 'done-column' || c.columnType === 'fail-column')
-        .map((c) => c.taskName),
+      terminalBands: detail.columns.filter((c) => c.columnType === 'done-column' || c.columnType === 'fail-column').map((c) => c.taskName),
       doneBands: detail.columns.filter((c) => c.columnType === 'done-column').map((c) => c.taskName),
       failBands: detail.columns.filter((c) => c.columnType === 'fail-column').map((c) => c.taskName),
       durationSeconds: detail.duration / 1000,
