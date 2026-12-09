@@ -116,9 +116,9 @@ const projectionPlugin = (state) => ({
     ctx.font = '12px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
-    // In minutes, like the stats: the time axis is in seconds
-    const minutes = Math.round((projection.leadTime / 60) * 100) / 100
-    ctx.fillText(`${minutes} min`, (from.x + to.x) / 2, arrowY - 4)
+    // In seconds, like the stats and the time axis
+    const seconds = Math.round(projection.leadTime * 10) / 10
+    ctx.fillText(`${seconds} s`, (from.x + to.x) / 2, arrowY - 4)
     ctx.restore()
   },
 })

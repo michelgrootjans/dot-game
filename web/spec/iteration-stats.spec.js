@@ -12,14 +12,14 @@ it('has an infinite lead time before the first task is done', () => {
 
 it('divides the average WIP by the throughput', () => {
   // WIP 1 from 0 to 1, 2 from 1 to 2, 1 from 2 to 4: area 5 task-minutes over 4 minutes, 2 done in 4 minutes,
-  // which is also the mean of their lead times (2 and 3 minutes)
+  // which is 150 seconds: the mean of their lead times (2 and 3 minutes)
   const stats = IterationStats(1, at(0))
   stats.startTask(at(0, { taskId: 'a' }))
   stats.startTask(at(1, { taskId: 'b' }))
   stats.finishTask(at(2, { taskId: 'a' }))
   stats.finishTask(at(4, { taskId: 'b' }))
 
-  expect(stats.leadTime(4 * MINUTE)).toBeCloseTo(2.5, 5)
+  expect(stats.leadTime(4 * MINUTE)).toBeCloseTo(150, 5)
 })
 
 it('matches the current WIP over the throughput when the WIP stays flat', () => {
@@ -32,8 +32,8 @@ it('matches the current WIP over the throughput when the WIP stays flat', () => 
   stats.finishTask(at(2, { taskId: 'b' }))
   stats.startTask(at(2, { taskId: 'd' }))
 
-  expect(stats.leadTime(2 * MINUTE)).toBeCloseTo(stats.wip() / stats.throughput(2 * MINUTE), 5)
-  expect(stats.leadTime(2 * MINUTE)).toBeCloseTo(2, 5)
+  expect(stats.leadTime(2 * MINUTE)).toBeCloseTo((60 * stats.wip()) / stats.throughput(2 * MINUTE), 5)
+  expect(stats.leadTime(2 * MINUTE)).toBeCloseTo(120, 5)
 })
 
 it('keeps counting the WIP until now', () => {
@@ -43,7 +43,7 @@ it('keeps counting the WIP until now', () => {
   stats.startTask(at(0, { taskId: 'b' }))
   stats.finishTask(at(1, { taskId: 'a' }))
 
-  expect(stats.leadTime(3 * MINUTE)).toBeCloseTo(4, 5)
+  expect(stats.leadTime(3 * MINUTE)).toBeCloseTo(240, 5)
 })
 
 it('makes rejected tasks lengthen the lead time per good delivery', () => {
@@ -54,5 +54,5 @@ it('makes rejected tasks lengthen the lead time per good delivery', () => {
   stats.finishTask(at(1, { taskId: 'a' }))
   stats.rejectTask(at(1, { taskId: 'b' }))
 
-  expect(stats.leadTime(1 * MINUTE)).toBeCloseTo(2, 5)
+  expect(stats.leadTime(1 * MINUTE)).toBeCloseTo(120, 5)
 })
