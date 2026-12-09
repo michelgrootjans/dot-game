@@ -74,3 +74,27 @@ it("counts the cards in the first player's column", () => {
     expect($container().querySelector('h1 .column-count').textContent).toBe('2')
   })
 })
+
+describe('the cascade of waiting cards', () => {
+  const createTask = (taskId, columnId) =>
+    mockSocketHandlers.message({ type: 'TaskCreated', gameId: 'g1', taskId, color: 'yellow', column: { columnId } })
+  const zIndexes = (columnId) =>
+    Array.from(document.querySelectorAll(`#${columnId} .postit`)).map(($card) => Number($card.style.zIndex))
+
+  beforeEach(() => openPhone('work', 'dev', 'Dev'))
+
+  it.each(['inbox', 'outbox'])('puts every card in the %s under the card that came before it', (columnId) => {
+    ;['t1', 't2', 't3'].forEach((taskId) => createTask(taskId, columnId))
+    return Promise.resolve().then(() => {
+      expect(zIndexes(columnId)).toEqual([3, 2, 1])
+    })
+  })
+
+  it('keeps the cascade in order when the top card leaves', () => {
+    ;['t1', 't2', 't3'].forEach((taskId) => createTask(taskId, 'inbox'))
+    mockSocketHandlers.message({ type: 'TaskMoved', gameId: 'g1', taskId: 't1', from: { columnId: 'inbox' }, to: { columnId: 'elsewhere' } })
+    return Promise.resolve().then(() => {
+      expect(zIndexes('inbox')).toEqual([2, 1])
+    })
+  })
+})

@@ -72,3 +72,25 @@ h1:has(> .column-count) {
     flex: 0 0 50%;
     max-width: 50%;
 }
+
+/* The Inbox and Outbox are a solitaire cascade instead of stacks of 4: the next card up on top, every other
+   waiting card peeking out below it as a strip. Each card's place in the stack comes from web/src/CardCascade.js */
+:is(#inbox, #outbox) .tasks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+:is(#inbox, #outbox) .tasks > .postit {
+    transform: none;
+    margin: 4px;
+}
+
+:is(#inbox, #outbox) .tasks > .postit:not(:first-child) {
+    margin-top: -58px;
+}
+
+/* Only the next card up can be started: the cards under it wait their turn */
+#inbox .tasks > .postit:not(:first-child) .move-button {
+    visibility: hidden;
+}

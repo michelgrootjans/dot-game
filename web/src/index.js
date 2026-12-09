@@ -10,6 +10,7 @@ const Testing = require('./Testing')
 const Players = require('./Players')
 const IterationTimeline = require('./IterationTimeline')
 const ColumnCounters = require('./ColumnCounters')
+const CardCascade = require('./CardCascade')
 
 const $gameId = document.querySelector('[data-game-id]')
 
@@ -34,6 +35,7 @@ const modules = [
   Players,
   IterationTimeline,
   ColumnCounters,
+  CardCascade,
 ]
 
 // Each module sets itself up on its own: a bug in one must not stop the page from following the game
