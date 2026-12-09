@@ -65,7 +65,7 @@ const drawArrowHead = (ctx, from, to) => {
   ctx.fill()
 }
 
-// Draws the lead time from the stats as Little's Law sees it: the scope frozen at its current height, the finished
+// Draws the predicted lead time of the last task that arrived as Little's Law sees it: the scope frozen at its current height, the finished
 // curve rising on at its average slope, and a labelled arrow along the scope up to where the two meet
 const projectionPlugin = (state) => ({
   id: 'projection',
@@ -118,7 +118,7 @@ const projectionPlugin = (state) => ({
     ctx.textBaseline = 'bottom'
     // In minutes, like the stats: the time axis is in seconds
     const minutes = Math.round((projection.leadTime / 60) * 100) / 100
-    ctx.fillText(`lead time ${minutes} min`, (from.x + to.x) / 2, arrowY - 4)
+    ctx.fillText(`${minutes} min`, (from.x + to.x) / 2, arrowY - 4)
     ctx.restore()
   },
 })

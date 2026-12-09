@@ -72,7 +72,7 @@ const initialize = (gameId) => {
   const scatter = ScatterPlot($scatter, { onSelect: toggleSelection })
   let timer = undefined
 
-  // Stretches the CFD's time axis to draw the lead time from the stats, and back
+  // Stretches the CFD's time axis to draw the predicted lead time, and back
   const $toggleLeadTime = document.getElementById('toggle-lead-time')
   $toggleLeadTime?.addEventListener('click', () => {
     const shown = $toggleLeadTime.getAttribute('aria-pressed') !== 'true'

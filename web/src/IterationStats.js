@@ -24,9 +24,27 @@ const IterationStats = (iterationId, details) => {
   const startTime = details.timestamp
   const tasks = []
 
-  const startTask = (details) => tasks.push(Task(details))
-  const finishTask = (details) => tasks.find((t) => t.taskId === details.taskId).finish()
-  const rejectTask = (details) => tasks.find((t) => t.taskId === details.taskId).reject()
+  // The area under the WIP curve (tasks × milliseconds) up to the last event: WIP only changes on events
+  let wipArea = 0
+  let lastTimestamp = startTime
+  const wipAreaUntil = (now) => wipArea + wip() * (now - lastTimestamp)
+  const advanceTo = ({ timestamp }) => {
+    wipArea = wipAreaUntil(timestamp)
+    lastTimestamp = timestamp
+  }
+
+  const startTask = (details) => {
+    advanceTo(details)
+    tasks.push(Task(details))
+  }
+  const finishTask = (details) => {
+    advanceTo(details)
+    tasks.find((t) => t.taskId === details.taskId).finish()
+  }
+  const rejectTask = (details) => {
+    advanceTo(details)
+    tasks.find((t) => t.taskId === details.taskId).reject()
+  }
 
   const finishIteration = (details) => {}
   const tasksDone = () => tasks.filter((t) => t.done())
@@ -39,7 +57,10 @@ const IterationStats = (iterationId, details) => {
   const total = () => success() + defects()
 
   const throughput = (now) => (60 * 1000 * success()) / (now - startTime)
-  const leadTime = (now) => wip() / throughput(now)
+  // Little's Law: the average WIP since the start over the throughput, in minutes. The throughput counts only done
+  // tasks, so every rejected task makes the lead time per good delivery longer. The elapsed time cancels out.
+  const averageWip = (now) => wipAreaUntil(now) / (now - startTime)
+  const leadTime = (now) => (success() === 0 ? Infinity : averageWip(now) / throughput(now))
 
   return {
     iterationId,
@@ -126,4 +147,5 @@ const initialize = () => {
 
 module.exports = {
   initialize,
+  IterationStats,
 }
