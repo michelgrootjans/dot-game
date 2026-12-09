@@ -76,6 +76,8 @@ const ScatterPlot = (context) => {
     },
     options: {
       animation: false,
+      // Fill the chart's fixed-height container: keeping the aspect ratio makes a wide chart grow taller and taller
+      maintainAspectRatio: false,
       scales: {
         x: {
           type: 'linear',

@@ -265,3 +265,13 @@
     flex: 1 1 auto;
     margin-bottom: 12px;
 }
+
+/* The board's charts (the .chart-container rules in style.css only reach the phones). Without a min-width the
+   column can't get narrower than its chart, and the chart only follows its column: it grows with the window but
+   never shrinks back. A fixed height keeps them from growing taller as they get wider. */
+.board-page .chart-container {
+    position: relative;
+    height: 318px;
+    min-width: 0;
+    overflow: hidden;
+}
