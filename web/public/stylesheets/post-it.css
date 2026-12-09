@@ -112,3 +112,12 @@
 #testspace .reject-button:before {
     content: '❌'
 }
+
+#board .postit {
+    cursor: pointer;
+}
+#board .postit.selected {
+    outline: 3px solid #000;
+    outline-offset: 2px;
+    z-index: 20;
+}

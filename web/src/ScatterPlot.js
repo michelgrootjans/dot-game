@@ -50,6 +50,10 @@ class WorkItem {
 }
 
 const ScatterPlot = (context) => {
+  // The task whose card was clicked on the board: its dot stands out from the others
+  let selectedTaskId = null
+  const isSelected = (point) => selectedTaskId !== null && point?.raw?.item?.id === selectedTaskId
+
   const config = {
     type: 'scatter',
     data: {
@@ -76,6 +80,13 @@ const ScatterPlot = (context) => {
     },
     options: {
       animation: false,
+      elements: {
+        point: {
+          radius: (point) => (isSelected(point) ? 9 : 3),
+          hoverRadius: (point) => (isSelected(point) ? 10 : 4),
+          borderWidth: (point) => (isSelected(point) ? 3 : 1),
+        },
+      },
       // Fill the chart's fixed-height container: keeping the aspect ratio makes a wide chart grow taller and taller
       maintainAspectRatio: false,
       scales: {
@@ -154,6 +165,7 @@ const ScatterPlot = (context) => {
       endDate: event.detail.startTime + event.detail.duration,
       data: [],
     }
+    selectedTaskId = null
     chart.options.scales.x.suggestedMax = event.detail.duration / 1000
     chart.data.datasets.forEach((ds) => (ds.data = []))
     chart.update()
@@ -216,9 +228,15 @@ const ScatterPlot = (context) => {
     chart.update()
   }
 
+  const highlight = (taskId) => {
+    selectedTaskId = taskId
+    chart.update()
+  }
+
   return {
     update,
     scrubTo,
+    highlight,
   }
 }
 

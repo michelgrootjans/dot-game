@@ -56,6 +56,20 @@ const initialize = (gameId) => {
   const scatter = ScatterPlot($scatter)
   let timer = undefined
 
+  // Clicking a card on the board highlights its dot in the scatter plot; clicking it again clears the highlight
+  document.getElementById('board')?.addEventListener('click', (event) => {
+    const $card = event.target.closest('.postit[data-task-id]')
+    if (!$card) return
+    const wasSelected = $card.classList.contains('selected')
+    document.querySelectorAll('#board .postit.selected').forEach((element) => element.classList.remove('selected'))
+    if (wasSelected) {
+      scatter.highlight(null)
+    } else {
+      $card.classList.add('selected')
+      scatter.highlight($card.dataset.taskId)
+    }
+  })
+
   document.addEventListener('ScrubTo', ({ detail }) => {
     cfd.scrubTo(detail.iterationId, detail.timestamp)
     scatter.scrubTo(detail.iterationId, detail.timestamp)
