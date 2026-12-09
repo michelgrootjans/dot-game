@@ -68,3 +68,13 @@ this script has the same requirements as above, with an extra constraint:
 Make sure there is the least duplication between the scripts. Common functions can be moved to common script files.
 
 Update readme.md accordingly
+
+## Drum Buffer Rope
+
+create a fourth script /scripts/drum_buffer_rope.sh
+this script has the same requirements as /scripts/work_hard.sh, with an extra constraint:
+- the developer is the bottleneck (the drum)
+- the buffer is the number of tasks released but not yet past the drum: backlog, analysis, analysis done and development
+- the PO is not allowed to create a task if the buffer contains 3 or more tasks (the rope)
+- the other workers have no WIP limits
+- make the buffer size an optional parameter BUFFER that defaults to 3

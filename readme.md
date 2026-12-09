@@ -114,6 +114,13 @@ There are a few scripts to simulate iterations. They require curl to be installe
     - `WIP=5` (default: 10) - Sets the WIP limit for the whole iteration
     - `TIME=30` (default: 60) - Sets the iteration duration in seconds
   - Example: `./scripts/global_wip.sh WIP=5 TIME=30 GAME_URL=https://afternoon-bayou-75731.herokuapp.com/games/4d8ba18c-59d6-455b-bc4f-dcc2a7dfa442`
+- `./scripts/drum_buffer_rope.sh` - Drum-Buffer-Rope: the PO only releases work to keep the bottleneck (development) fed
+  - The buffer is every task released but not yet past development: backlog, analysis, analysis done and development
+  - Optional parameters:
+    - `GAME_URL=[full game url]` (default: `http://localhost:3000/games/dummy`) - Full URL to the game
+    - `BUFFER=3` (default: 3) - Number of tasks kept in backlog through development
+    - `TIME=30` (default: 60) - Sets the iteration duration in seconds
+  - Example: `./scripts/drum_buffer_rope.sh BUFFER=3 TIME=30 GAME_URL=https://afternoon-bayou-75731.herokuapp.com/games/4d8ba18c-59d6-455b-bc4f-dcc2a7dfa442`
 
 ## Run the tests
 
