@@ -186,7 +186,8 @@
     padding: 0 4px;
 }
 
-.phone-slot-group {
+.phone-slot-group,
+.phone-slot-test-column {
     flex: 2 1 0;
 }
 

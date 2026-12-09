@@ -21,15 +21,14 @@
         {{>board}}
     </div>
 
-    {{!-- Mirrors the board's columns, so each phone sits under its own column --}}
+    {{!-- Mirrors the board's columns, so each phone sits under its own column. The tester's phone spans QA and Done. --}}
     <div class="phones-row">
         {{#each game.columnGroups}}
-            <div class="phone-slot{{#if this.wait}} phone-slot-group{{/if}}">
+            <div class="phone-slot phone-slot-{{this.main.columnType}}{{#if this.wait}} phone-slot-group{{/if}}">
                 <iframe class="phone" data-phone-column-id="{{this.main.columnId}}" title="{{this.main.title}}"
-                        src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch"></iframe>
+                        src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch&compact"></iframe>
             </div>
         {{/each}}
-        <div class="phone-slot"></div>
     </div>
 </div>
 

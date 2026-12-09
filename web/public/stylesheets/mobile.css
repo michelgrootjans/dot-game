@@ -36,3 +36,31 @@ h1:has(> .column-count) {
     line-height: 1.6;
     text-align: center;
 }
+
+
+/* Compact phones on the presenter phones page (?compact): only what's needed to play.
+   The hidden columns still follow the game, they're just not shown. */
+.compact #progressbar,
+.compact #outbox,
+.compact #defects {
+    display: none;
+}
+
+/* The phone's title and card count: the board above already shows them */
+.compact h1 {
+    display: none;
+}
+
+/* The backlog phone is only its Create Task button, across the whole phone */
+.compact #workspace:has(> #create-task) {
+    flex: 0 0 100%;
+    max-width: 100%;
+}
+
+/* The backlog phone sits under one board column, so it's scaled to about half the size of the other phones:
+   twice the text keeps the button as readable as their labels */
+.compact #create-task {
+    width: 100%;
+    font-size: 3.5rem;
+    padding: 1.5rem 0;
+}

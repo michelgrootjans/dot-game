@@ -42,7 +42,7 @@ describe('The presenter phones page', () => {
   const boardOf = (html) => html.slice(html.indexOf('<div id="board"'))
   const boardColumnIds = (html) => [...boardOf(html).matchAll(/data-column-id="([^"]+)"/g)].map((match) => match[1])
 
-  it("shows every player's phone, watched, in workflow order", async () => {
+  it("shows every player's phone, watched and compact, in workflow order", async () => {
     const page = await request('GET', `/games/${gameId}/phones`)
 
     // Players get their columns in workflow order, each phone with its own session
@@ -50,7 +50,7 @@ describe('The presenter phones page', () => {
     for (let i = 0; i < 5; i++) playerPages.push((await request('GET', `/games/${gameId}/join`)).location)
 
     expect(page.status).toBe(200)
-    expect(phoneSources(page.body)).toEqual(playerPages.map((path) => `${path}?watch`))
+    expect(phoneSources(page.body)).toEqual(playerPages.map((path) => `${path}?watch&compact`))
   })
 
   it('shows the same board as the board page', async () => {
@@ -83,6 +83,14 @@ describe('The presenter phones page', () => {
 
     expect(invite.body).toContain(`href="/games/${gameId}/phones"`)
     expect(board.body).not.toContain('/phones')
+  })
+
+  it('only shows what is needed to play on a compact phone, not on a real one', async () => {
+    const compactClass = /<div class="container compact"/
+    const join = await request('GET', `/games/${gameId}/join`)
+
+    expect((await request('GET', `${join.location}?watch&compact`)).body).toMatch(compactClass)
+    expect((await request('GET', `${join.location}?watch`)).body).not.toMatch(compactClass)
   })
 
   it('is not found for an unknown game', async () => {

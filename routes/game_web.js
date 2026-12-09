@@ -98,6 +98,8 @@ const init = (application) => {
     // Except when watching (?watch, the column headers on the board): the facilitator sees the
     // player's screen without taking the column.
     const watching = req.query.watch !== undefined
+    // ?compact (the presenter phones page): only the parts of the phone needed to play
+    const compact = req.query.compact !== undefined
     const isPlayerColumn = game.playerColumns.some((c) => c.columnId === columnId)
     if (isPlayerColumn && !watching && !game.isOwnedBy(columnId, req.session.playerId)) {
       res.redirect(`/games/${gameId}/join`)
@@ -115,6 +117,7 @@ const init = (application) => {
       res.render('games/start-work', {
         work,
         watching,
+        compact,
         layout: 'mobile',
         title: work.work.title,
       })
@@ -122,6 +125,7 @@ const init = (application) => {
       res.render('games/work', {
         work,
         watching,
+        compact,
         layout: 'mobile',
         title: work.work.title,
       })
@@ -129,6 +133,7 @@ const init = (application) => {
       res.render('games/test', {
         work,
         watching,
+        compact,
         layout: 'mobile',
         title: work.work.title,
       })

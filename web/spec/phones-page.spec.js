@@ -55,3 +55,13 @@ it('shows the phones below the board, not inside its scrolling area', () => {
   )
   expect(document.querySelectorAll('.phones-row .phone').length).toBe(application.findGame('g1').playerColumns.length)
 })
+
+it("spreads the tester's phone over the QA and Done columns", () => {
+  const application = TestApplication()
+  application.execute(CreateGame({ gameId: 'g1' }))
+  document.body.innerHTML = phonesPage({ game: application.findGame('g1') })
+
+  const $slots = [...document.querySelectorAll('.phones-row .phone-slot')]
+  expect($slots.every(($slot) => $slot.querySelector('.phone'))).toBe(true)
+  expect($slots[$slots.length - 1].classList).toContain('phone-slot-test-column')
+})
