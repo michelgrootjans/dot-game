@@ -27,8 +27,12 @@
     <div class="phones-row">
         {{#each game.columnGroups}}
             <div class="phone-slot phone-slot-{{this.main.columnType}}{{#if this.wait}} phone-slot-group{{/if}}">
-                <iframe class="phone" data-phone-column-id="{{this.main.columnId}}" title="{{this.main.title}}"
-                        src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch&compact"></iframe>
+                <div class="phone-frame">
+                    <div class="phone-screen">
+                        <iframe class="phone" data-phone-column-id="{{this.main.columnId}}" title="{{this.main.title}}"
+                                src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch&compact"></iframe>
+                    </div>
+                </div>
             </div>
         {{/each}}
         <div class="phone-slot"></div>
@@ -42,16 +46,14 @@
     // Render each phone at a real phone width, then scale it down to fill its slot
     (() => {
         const PHONE_WIDTH = 390
-        const fit = (slot) => {
-            const phone = slot.querySelector('.phone')
-            const style = getComputedStyle(slot)
-            const width = slot.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-            if (!phone || width <= 0) return
-            const scale = width / PHONE_WIDTH
+        const fit = (screen) => {
+            const phone = screen.querySelector('.phone')
+            if (!phone || screen.clientWidth <= 0) return
+            const scale = screen.clientWidth / PHONE_WIDTH
             phone.style.transform = `scale(${scale})`
-            phone.style.height = `${slot.clientHeight / scale}px`
+            phone.style.height = `${screen.clientHeight / scale}px`
         }
         const observer = new ResizeObserver((entries) => entries.forEach((entry) => fit(entry.target)))
-        document.querySelectorAll('.phone-slot').forEach((slot) => observer.observe(slot))
+        document.querySelectorAll('.phone-screen').forEach((screen) => observer.observe(screen))
     })()
 </script>
