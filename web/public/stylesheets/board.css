@@ -275,3 +275,16 @@
     min-width: 0;
     overflow: hidden;
 }
+
+/* The board page's show/hide stats & charts toggle: a quiet link, not a call to action */
+.board-page #toggle-details {
+    color: #6c757d;
+    text-decoration: none;
+    padding: 0 0.25rem;
+    vertical-align: baseline;
+}
+.board-page #toggle-details:hover,
+.board-page #toggle-details:focus-visible {
+    color: #212529;
+    text-decoration: underline;
+}

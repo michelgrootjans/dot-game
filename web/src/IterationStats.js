@@ -61,25 +61,21 @@ const initialize = () => {
   const $template = document.getElementById('iteration-stats-template')
   if (!($container && $template)) return
 
-  const $toggleAdvancedStats = document.getElementById('iterations-stats-toggler')
+  // The board page shows only throughput and lead time until its button shows the rest of the stats, and the charts
+  const $toggleDetails = document.getElementById('toggle-details')
 
   const applyAdvancedView = (visible) => {
-    const elements = document.querySelectorAll('.stats-advanced.collapse')
-    if (visible) {
-      for (const element of elements) {
-        element.classList.add('show')
-      }
-    } else {
-      for (const element of elements) {
-        element.classList.remove('show')
-      }
-    }
+    document
+      .querySelectorAll('.stats-advanced.collapse, .toggle-chart.collapse')
+      .forEach((element) => element.classList.toggle('show', visible))
   }
 
-  let visible = !$toggleAdvancedStats
-  if ($toggleAdvancedStats) {
-    $toggleAdvancedStats.addEventListener('click', () => {
+  let visible = !$toggleDetails
+  if ($toggleDetails) {
+    $toggleDetails.addEventListener('click', () => {
       visible = !visible
+      $toggleDetails.textContent = visible ? 'Hide stats & charts' : 'Show stats & charts'
+      $toggleDetails.setAttribute('aria-pressed', String(visible))
       applyAdvancedView(visible)
     })
   }

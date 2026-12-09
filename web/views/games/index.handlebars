@@ -11,6 +11,8 @@
                 Minutes
                 <input id="iteration-length" type="text" value="2">
             </label>
+
+            <button id="toggle-details" class="btn btn-link btn-sm" aria-pressed="false">Show stats &amp; charts</button>
         </div>
 
     </div>
@@ -18,16 +20,10 @@
     <div class="row">
         {{>iteration-stats }}
 
-        <div class="col collapse show toggle-chart">
-            <p data-bs-toggle="collapse" data-bs-target=".toggle-chart">
-                Show charts
-            </p>
-        </div>
-
-        <div class="col chart-container collapse toggle-chart" data-bs-toggle="collapse" data-bs-target=".toggle-chart">
+        <div class="col chart-container collapse toggle-chart">
             <canvas id="cfd"></canvas>
         </div>
-        <div class="col chart-container collapse toggle-chart" data-bs-toggle="collapse" data-bs-target=".toggle-chart">
+        <div class="col chart-container collapse toggle-chart">
             <canvas id="scatter"></canvas>
         </div>
 
