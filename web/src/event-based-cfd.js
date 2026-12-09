@@ -78,7 +78,7 @@ const config = {
         type: 'linear',
         min: 0,
         suggestedMax: 60,
-        ticks: { stepSize: 10 },
+        ticks: { stepSize: 10, precision: 0 },
       },
       y: {
         type: 'linear',
@@ -168,7 +168,8 @@ const Cfd = (context) => {
     const data = iterationData[detail.iterationId]
     if (!data) return
     recordSnapshot(detail.iterationId, detail.endTime)
-    chart.options.scales.x.max = detail.actualDuration / 1000
+    // A fractional max (e.g. 120.001s) makes Chart.js space the ticks evenly up to it, giving 10.00008, 20.0002, ...
+    chart.options.scales.x.max = Math.round(detail.actualDuration / 1000)
     if (detail.iterationId === displayIterationId) render(detail.iterationId)
   })
 
