@@ -17,11 +17,13 @@
         <input type="range" id="timeline-slider" hidden>
     </div>
 
-    <div class="phones-board">
+    {{!-- One sub-column of empty space left of the board, for the backlog phone to sit under --}}
+    <div class="phones-board" style="--board-columns: {{boardColumns}}">
         {{>board}}
     </div>
 
-    {{!-- Mirrors the board's columns, so each phone sits under its own column. The tester's phone spans QA and Done. --}}
+    {{!-- One sub-column to the left of the board, so the cards line up: a worker's Inbox sits under the
+          previous column's done, their Doing under their own ongoing. The tester's phone spans the last done and QA. --}}
     <div class="phones-row">
         {{#each game.columnGroups}}
             <div class="phone-slot phone-slot-{{this.main.columnType}}{{#if this.wait}} phone-slot-group{{/if}}">
@@ -29,6 +31,7 @@
                         src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch&compact"></iframe>
             </div>
         {{/each}}
+        <div class="phone-slot"></div>
     </div>
 </div>
 

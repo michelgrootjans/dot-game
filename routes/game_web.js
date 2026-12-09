@@ -78,7 +78,9 @@ const init = (application) => {
   router.get('/:gameId/phones', function (req, res, next) {
     const game = application.findGame(req.params.gameId)
     if (game) {
-      res.render('games/phones', { game, layout: 'desktop', title: `${game.title} - phones` })
+      // The board is this many sub-columns wide: a column with a wait column counts for two, Done for one
+      const boardColumns = game.columnGroups.reduce((count, group) => count + (group.wait ? 2 : 1), 1)
+      res.render('games/phones', { game, boardColumns, layout: 'desktop', title: `${game.title} - phones` })
     } else {
       res.status(404).render('games/not-found', { layout: 'desktop', title: 'Game Not Found' })
     }

@@ -61,6 +61,13 @@ describe('The presenter phones page', () => {
     expect(boardColumnIds(board.body).length).toBeGreaterThan(0)
   })
 
+  it('leaves one board sub-column of space left of the board, for the backlog phone', async () => {
+    const page = await request('GET', `/games/${gameId}/phones`)
+    const subColumns = boardOf(page.body).match(/class="(board-sub-column|col board-column)/g).length
+
+    expect(page.body).toContain(`--board-columns: ${subColumns}"`)
+  })
+
   it('only has the start button and the minutes in its header, no stats or charts', async () => {
     const page = await request('GET', `/games/${gameId}/phones`)
 

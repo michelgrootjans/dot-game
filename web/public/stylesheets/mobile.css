@@ -64,3 +64,11 @@ h1:has(> .column-count) {
     font-size: 3.5rem;
     padding: 1.5rem 0;
 }
+
+/* Inbox and Doing (or To Test and Testing) each take half the phone, so their cards line up with the board's sub-columns */
+.compact #inbox,
+.compact #work-container > .col-6,
+.compact #testspace {
+    flex: 0 0 50%;
+    max-width: 50%;
+}

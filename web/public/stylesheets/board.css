@@ -165,6 +165,13 @@
 .phones-board {
     flex: 0 0 40%;
     overflow-y: auto;
+    /* No scrollbar: it would take width from the board and break the alignment with the phones */
+    scrollbar-width: none;
+    padding-left: calc(100% / (var(--board-columns) + 1));
+}
+
+.phones-board::-webkit-scrollbar {
+    display: none;
 }
 
 .phones-board #board {
@@ -178,7 +185,7 @@
     padding-top: 8px;
 }
 
-/* Same proportions as the board: a column group is two sub-columns wide, the other columns one */
+/* Same proportions as the board: a phone is two sub-columns wide, except the backlog phone and the empty slot under Done */
 .phone-slot {
     flex: 1 1 0;
     min-width: 0;
