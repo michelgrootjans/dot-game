@@ -273,6 +273,10 @@ const Cfd = (context) => {
     // Every 10 seconds while that fits, otherwise let Chart.js pick a step
     if (max <= 150) x.ticks.stepSize = 10
     else delete x.ticks.stepSize
+    // Leave room above the scope for the lead time's arrow and label, also while the axis shrinks back
+    const y = chart.options.scales.y
+    const scope = projection?.scope.y ?? 0
+    y.suggestedMax = (leadTimeShown || frame !== null) && projection ? Math.max(10, scope * 1.1, scope + 3) : 10
   }
 
   // Moves the time axis gradually from where it is to where it should be, following the target if it moves meanwhile
