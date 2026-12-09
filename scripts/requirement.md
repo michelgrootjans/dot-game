@@ -50,7 +50,7 @@ rejecting a task is done by calling `curl -X POST http://localhost:3000/api/game
 
 # Kanban
 
-create a second script /scripts/kanban.sh
+create a second script /scripts/local_wip.sh
 
 this script has the same requirements as above. However, all workers limit their work in progress to 4:
 - workers, including the PO, are not allowed to start a new task if their outbox contains 4 or more work items
@@ -59,7 +59,7 @@ this script has the same requirements as above. However, all workers limit their
 
 ## Limit WIP
 
-create a third script /scripts/limit_wip.sh
+create a third script /scripts/global_wip.sh
 this script has the same requirements as above, with an extra constraint:
 - the total work in progress is the number of tasks that have been created and are not done or rejected
 - the PO is not allowed to create a task if the total work in progress is 10 or more
