@@ -253,3 +253,15 @@
     border-radius: 0;
     background: none;
 }
+
+/* The board page (/games/:gameId): the board takes the whole window, below the header, stats and charts */
+.board-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.board-page > #board {
+    flex: 1 1 auto;
+    margin-bottom: 12px;
+}
