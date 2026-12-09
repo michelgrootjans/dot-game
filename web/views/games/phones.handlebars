@@ -1,0 +1,55 @@
+<div class="container-fluid phones-page" id="container" data-game-id="{{game.gameId}}">
+    <div class="row phones-header">
+        <div class="col">
+            <h1>{{game.title}}</h1>
+        </div>
+        <div class="col">
+            <button id="start-iteration">Start Iteration</button>
+            <label>
+                Minutes
+                <input id="iteration-length" type="text" value="2">
+            </label>
+        </div>
+    </div>
+
+    <div class="row">
+        <progress value="" max="" id="progressbar"></progress>
+        <input type="range" id="timeline-slider" hidden>
+    </div>
+
+    <div class="phones-board">
+        {{>board}}
+    </div>
+
+    {{!-- Mirrors the board's columns, so each phone sits under its own column --}}
+    <div class="phones-row">
+        {{#each game.columnGroups}}
+            <div class="phone-slot{{#if this.wait}} phone-slot-group{{/if}}">
+                <iframe class="phone" data-phone-column-id="{{this.main.columnId}}" title="{{this.main.title}}"
+                        src="/games/{{../game.gameId}}/{{this.main.columnId}}?watch"></iframe>
+            </div>
+        {{/each}}
+        <div class="phone-slot"></div>
+    </div>
+</div>
+
+{{>cardtemplate-show }}
+{{>playertemplate }}
+
+<script>
+    // Render each phone at a real phone width, then scale it down to fill its slot
+    (() => {
+        const PHONE_WIDTH = 390
+        const fit = (slot) => {
+            const phone = slot.querySelector('.phone')
+            const style = getComputedStyle(slot)
+            const width = slot.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+            if (!phone || width <= 0) return
+            const scale = width / PHONE_WIDTH
+            phone.style.transform = `scale(${scale})`
+            phone.style.height = `${slot.clientHeight / scale}px`
+        }
+        const observer = new ResizeObserver((entries) => entries.forEach((entry) => fit(entry.target)))
+        document.querySelectorAll('.phone-slot').forEach((slot) => observer.observe(slot))
+    })()
+</script>

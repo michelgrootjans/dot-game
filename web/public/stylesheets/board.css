@@ -148,3 +148,51 @@
     text-align: center;
     letter-spacing: 0;
 }
+
+
+/* Presenter phones page (/games/:gameId/phones): the board on top, each player's phone underneath its column */
+.phones-page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.phones-page > .row {
+    flex: 0 0 auto;
+}
+
+.phones-board {
+    flex: 0 0 40%;
+    overflow-y: auto;
+}
+
+.phones-board #board {
+    min-height: 100%;
+}
+
+.phones-row {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    padding-top: 8px;
+}
+
+/* Same proportions as the board: a column group is two sub-columns wide, the other columns one */
+.phone-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 4px;
+}
+
+.phone-slot-group {
+    flex: 2 1 0;
+}
+
+.phone {
+    width: 390px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    transform-origin: top left;
+}

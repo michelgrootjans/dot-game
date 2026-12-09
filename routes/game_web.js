@@ -73,6 +73,17 @@ const init = (application) => {
     res.render('games/full', { layout: 'mobile', title: 'Game Full', gameId })
   })
 
+  // Presenter hack: the board with every player's phone underneath its column, to demo or rehearse a game
+  // without real players. The phones are ?watch pages, so they never claim a column.
+  router.get('/:gameId/phones', function (req, res, next) {
+    const game = application.findGame(req.params.gameId)
+    if (game) {
+      res.render('games/phones', { game, layout: 'desktop', title: `${game.title} - phones` })
+    } else {
+      res.status(404).render('games/not-found', { layout: 'desktop', title: 'Game Not Found' })
+    }
+  })
+
   router.get('/:gameId/:columnId', function (req, res, next) {
     const params = allParams(req)
     const { gameId, columnId } = params
