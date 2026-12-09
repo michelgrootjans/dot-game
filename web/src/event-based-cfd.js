@@ -52,6 +52,39 @@ Chart.register(
   SubTitle
 )
 
+const taskLifecycle = require('./TaskLifecycle')
+
+// Draws the selected task's arrow over the bands: one arrow per segment, from bump to bump
+const lifecyclePlugin = {
+  id: 'lifecycle',
+  afterDatasetsDraw(chart, args, options) {
+    const points = options.points?.() ?? []
+    if (points.length < 2) return
+    const { ctx, scales } = chart
+    const pixels = points.map(({ x, y }) => ({ x: scales.x.getPixelForValue(x), y: scales.y.getPixelForValue(y) }))
+    ctx.save()
+    ctx.strokeStyle = 'black'
+    ctx.fillStyle = 'black'
+    ctx.lineWidth = 1.5
+    for (let i = 1; i < pixels.length; i++) {
+      const from = pixels[i - 1]
+      const to = pixels[i]
+      const angle = Math.atan2(to.y - from.y, to.x - from.x)
+      ctx.beginPath()
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(to.x, to.y)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(to.x, to.y)
+      ctx.lineTo(to.x - 8 * Math.cos(angle - Math.PI / 7), to.y - 8 * Math.sin(angle - Math.PI / 7))
+      ctx.lineTo(to.x - 8 * Math.cos(angle + Math.PI / 7), to.y - 8 * Math.sin(angle + Math.PI / 7))
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+  },
+}
+
 const createDataset = (taskName, backgroundColor, borderColor) => ({
   label: taskName,
   type: 'line',
@@ -105,10 +138,29 @@ const config = {
 }
 
 const Cfd = (context) => {
-  const chart = new Chart(context, config)
-
   const iterationData = {}
   let displayIterationId = null
+  let selectedTaskId = null
+  // The time the chart is drawn up to: its latest step, or the time scrubbed back to
+  let shownUntil = 0
+
+  const lifecyclePoints = () => {
+    const data = iterationData[displayIterationId]
+    if (!data || selectedTaskId === null) return []
+    return taskLifecycle({
+      bands: chart.data.datasets.map((ds) => ds.label),
+      terminalBands: data.terminalBands,
+      moves: data.moves,
+      taskId: selectedTaskId,
+      until: shownUntil,
+    })
+  }
+
+  const chart = new Chart(context, {
+    ...config,
+    options: { ...config.options, plugins: { ...config.options.plugins, lifecycle: { points: lifecyclePoints } } },
+    plugins: [lifecyclePlugin],
+  })
 
   const recordSnapshot = (iterationId, timestamp) => {
     const data = iterationData[iterationId]
@@ -125,6 +177,7 @@ const Cfd = (context) => {
     chart.data.datasets.forEach((ds) => {
       ds.data = points.map((p) => ({ x: p.time, y: p[ds.label] ?? 0 }))
     })
+    shownUntil = upToSeconds === Infinity ? (data.history.at(-1)?.time ?? 0) : upToSeconds
     chart.update()
   }
 
@@ -134,7 +187,12 @@ const Cfd = (context) => {
       startTime: detail.startTime,
       counts: Object.fromEntries(detail.columns.map((c) => [c.taskName, 0])),
       history: [],
+      moves: [],
+      terminalBands: detail.columns
+        .filter((c) => c.columnType === 'done-column' || c.columnType === 'fail-column')
+        .map((c) => c.taskName),
     }
+    selectedTaskId = null
     chart.data.datasets = detail.columns
       .filter((c) => c.columnType !== 'wait-column')
       .reverse()
@@ -160,6 +218,7 @@ const Cfd = (context) => {
     const data = iterationData[detail.iterationId]
     if (!data) return
     data.counts[detail.column.taskName]++
+    data.moves.push({ time: (detail.timestamp - data.startTime) / 1000, taskId: detail.taskId, from: null, to: detail.column.taskName })
     recordSnapshot(detail.iterationId, detail.timestamp)
     if (detail.iterationId === displayIterationId) render(detail.iterationId)
   })
@@ -178,13 +237,25 @@ const Cfd = (context) => {
     if (!data) return
     data.counts[detail.from.taskName]--
     data.counts[detail.to.taskName]++
+    data.moves.push({
+      time: (detail.timestamp - data.startTime) / 1000,
+      taskId: detail.taskId,
+      from: detail.from.taskName,
+      to: detail.to.taskName,
+    })
     recordSnapshot(detail.iterationId, detail.timestamp)
     if (detail.iterationId === displayIterationId) render(detail.iterationId)
   })
 
   const clear = () => chart.clear()
 
+  const highlight = (taskId) => {
+    selectedTaskId = taskId
+    chart.update()
+  }
+
   return {
+    highlight,
     initialize,
     update,
     clear,
