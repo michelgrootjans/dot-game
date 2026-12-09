@@ -55,12 +55,17 @@ const initialize = (gameId) => {
   const cfd = Cfd($cfd)
   // Clicking a card on the board or its dot in the scatter plot highlights both; clicking either again clears it
   const toggleSelection = (taskId) => {
-    const nextTaskId = scatter.selected() === taskId ? null : taskId
+    scatter.highlight(scatter.selected() === taskId ? null : taskId)
+    markSelectedCard()
+  }
+
+  // Going back in time rebuilds the board from copies of its cards, so the selected card is marked again
+  const markSelectedCard = () => {
+    const taskId = scatter.selected()
     document.querySelectorAll('#board .postit.selected').forEach((element) => element.classList.remove('selected'))
-    if (nextTaskId !== null) {
-      document.querySelector(`#board .postit[data-task-id="${nextTaskId}"]`)?.classList.add('selected')
+    if (taskId !== null) {
+      document.querySelector(`#board .postit[data-task-id="${taskId}"]`)?.classList.add('selected')
     }
-    scatter.highlight(nextTaskId)
   }
 
   const scatter = ScatterPlot($scatter, { onSelect: toggleSelection })
@@ -74,6 +79,7 @@ const initialize = (gameId) => {
   document.addEventListener('ScrubTo', ({ detail }) => {
     cfd.scrubTo(detail.iterationId, detail.timestamp)
     scatter.scrubTo(detail.iterationId, detail.timestamp)
+    markSelectedCard()
   })
 
   document.addEventListener('IterationStarted', ({ detail }) => {
@@ -94,6 +100,7 @@ const initialize = (gameId) => {
         document.dispatchEvent(new CustomEvent('ReplayIteration', { detail: { iterationId } }))
         cfd.update(iterationId)
         scatter.update(iterationId)
+        markSelectedCard()
         setCurrentIteration(iterationId)
       })
     })
