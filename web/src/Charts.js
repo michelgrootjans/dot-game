@@ -72,6 +72,15 @@ const initialize = (gameId) => {
   const scatter = ScatterPlot($scatter, { onSelect: toggleSelection })
   let timer = undefined
 
+  // Stretches the CFD's time axis to draw the lead time from the stats, and back
+  const $toggleLeadTime = document.getElementById('toggle-lead-time')
+  $toggleLeadTime?.addEventListener('click', () => {
+    const shown = $toggleLeadTime.getAttribute('aria-pressed') !== 'true'
+    $toggleLeadTime.setAttribute('aria-pressed', String(shown))
+    $toggleLeadTime.textContent = shown ? 'Hide lead time' : 'Show lead time'
+    cfd.showLeadTime(shown)
+  })
+
   document.getElementById('board')?.addEventListener('click', (event) => {
     const $card = event.target.closest('.postit[data-task-id]')
     if ($card) toggleSelection($card.dataset.taskId)

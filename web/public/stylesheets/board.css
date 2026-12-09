@@ -288,3 +288,17 @@
     color: #212529;
     text-decoration: underline;
 }
+
+/* Drawing the lead time on the CFD: dimmer still, it's for the presenter to reveal when the time is right */
+.board-page #toggle-lead-time {
+    color: #adb5bd;
+    text-decoration: none;
+    padding: 0 0.25rem;
+    vertical-align: baseline;
+}
+.board-page #toggle-lead-time:hover,
+.board-page #toggle-lead-time:focus-visible,
+.board-page #toggle-lead-time[aria-pressed="true"] {
+    color: #6c757d;
+    text-decoration: underline;
+}

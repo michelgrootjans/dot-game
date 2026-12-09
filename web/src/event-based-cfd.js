@@ -53,6 +53,75 @@ Chart.register(
 )
 
 const taskLifecycle = require('./TaskLifecycle')
+const leadTimeProjection = require('./LeadTimeProjection')
+
+const drawArrowHead = (ctx, from, to) => {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x)
+  ctx.beginPath()
+  ctx.moveTo(to.x, to.y)
+  ctx.lineTo(to.x - 8 * Math.cos(angle - Math.PI / 7), to.y - 8 * Math.sin(angle - Math.PI / 7))
+  ctx.lineTo(to.x - 8 * Math.cos(angle + Math.PI / 7), to.y - 8 * Math.sin(angle + Math.PI / 7))
+  ctx.closePath()
+  ctx.fill()
+}
+
+// Draws the lead time from the stats as Little's Law sees it: the scope frozen at its current height, the finished
+// curve rising on at its average slope, and a labelled arrow along the scope up to where the two meet
+const projectionPlugin = (state) => ({
+  id: 'projection',
+  afterDatasetsDraw(chart) {
+    const { shown, projection, scopeColor, finishedColor } = state()
+    if (!shown || !projection) return
+    const { ctx, scales, chartArea } = chart
+    const pixel = ({ x, y }) => ({ x: scales.x.getPixelForValue(x), y: scales.y.getPixelForValue(y) })
+    const finished = pixel(projection.finished)
+    const scope = pixel(projection.scope)
+    const meet = pixel(projection.meet)
+
+    ctx.save()
+    // While the time axis stretches, the lines run off its right edge
+    ctx.beginPath()
+    ctx.rect(chartArea.left, chartArea.top - 20, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top + 20)
+    ctx.clip()
+    ctx.lineWidth = 2
+    ctx.setLineDash([6, 4])
+
+    ctx.strokeStyle = scopeColor
+    ctx.beginPath()
+    ctx.moveTo(scope.x, scope.y)
+    ctx.lineTo(meet.x, meet.y)
+    ctx.stroke()
+
+    ctx.strokeStyle = finishedColor
+    ctx.beginPath()
+    ctx.moveTo(finished.x, finished.y)
+    ctx.lineTo(meet.x, meet.y)
+    ctx.stroke()
+
+    // The arrow runs just above the scope line, so both stay visible
+    const arrowY = scope.y - 6
+    const from = { x: scope.x, y: arrowY }
+    const to = { x: meet.x, y: arrowY }
+    ctx.setLineDash([])
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = 'black'
+    ctx.fillStyle = 'black'
+    ctx.beginPath()
+    ctx.moveTo(from.x, from.y)
+    ctx.lineTo(to.x, to.y)
+    ctx.stroke()
+    drawArrowHead(ctx, from, to)
+    drawArrowHead(ctx, to, from)
+
+    ctx.font = '12px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    // In minutes, like the stats: the time axis is in seconds
+    const minutes = Math.round((projection.leadTime / 60) * 100) / 100
+    ctx.fillText(`lead time ${minutes} min`, (from.x + to.x) / 2, arrowY - 4)
+    ctx.restore()
+  },
+})
 
 // Draws the selected task's arrow over the bands: one arrow per segment, from bump to bump
 const lifecyclePlugin = {
@@ -69,17 +138,11 @@ const lifecyclePlugin = {
     for (let i = 1; i < pixels.length; i++) {
       const from = pixels[i - 1]
       const to = pixels[i]
-      const angle = Math.atan2(to.y - from.y, to.x - from.x)
       ctx.beginPath()
       ctx.moveTo(from.x, from.y)
       ctx.lineTo(to.x, to.y)
       ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(to.x, to.y)
-      ctx.lineTo(to.x - 8 * Math.cos(angle - Math.PI / 7), to.y - 8 * Math.sin(angle - Math.PI / 7))
-      ctx.lineTo(to.x - 8 * Math.cos(angle + Math.PI / 7), to.y - 8 * Math.sin(angle + Math.PI / 7))
-      ctx.closePath()
-      ctx.fill()
+      drawArrowHead(ctx, from, to)
     }
     ctx.restore()
   },
@@ -156,11 +219,88 @@ const Cfd = (context) => {
     })
   }
 
+  // Little's Law at the time the chart is drawn up to, from the counts shown there
+  let projection = null
+  const projectAt = (data, record) => {
+    if (!record) return null
+    const sum = (bands) => bands.reduce((total, band) => total + (record[band] ?? 0), 0)
+    return leadTimeProjection({
+      now: shownUntil,
+      created: sum(chart.data.datasets.map((ds) => ds.label)),
+      done: sum(data.doneBands),
+      rejected: sum(data.failBands),
+    })
+  }
+
+  // The scope line takes the colour of the top band (the backlog), the projection that of the Done band
+  const projectionState = () => {
+    const doneBands = iterationData[displayIterationId]?.doneBands ?? []
+    return {
+      // Also while the axis shrinks back, so the lines slide out of view
+      shown: leadTimeShown || frame !== null,
+      projection,
+      scopeColor: chart.data.datasets.at(-1)?.borderColor,
+      finishedColor: chart.data.datasets.find((ds) => doneBands.includes(ds.label))?.borderColor,
+    }
+  }
+
   const chart = new Chart(context, {
     ...config,
     options: { ...config.options, plugins: { ...config.options.plugins, lifecycle: { points: lifecyclePoints } } },
-    plugins: [lifecyclePlugin],
+    plugins: [lifecyclePlugin, projectionPlugin(projectionState)],
   })
+
+  // The lead time is only drawn on request: the time axis then stretches until the projection meets the scope
+  let leadTimeShown = false
+  // The animation frame stretching or shrinking the time axis, if any
+  let frame = null
+  const STRETCH_MILLISECONDS = 1500
+
+  const endOfIteration = (data) => data.endSeconds ?? data.durationSeconds
+  const targetMax = (data) =>
+    leadTimeShown && projection
+      ? Math.max(endOfIteration(data), Math.ceil(projection.meet.x / 10) * 10)
+      : endOfIteration(data)
+
+  const applyTimeAxis = (data, max) => {
+    const x = chart.options.scales.x
+    if (data.endSeconds === undefined && max === data.durationSeconds) {
+      delete x.max
+      x.suggestedMax = max
+    } else {
+      x.max = max
+    }
+    // Every 10 seconds while that fits, otherwise let Chart.js pick a step
+    if (max <= 150) x.ticks.stepSize = 10
+    else delete x.ticks.stepSize
+  }
+
+  // Moves the time axis gradually from where it is to where it should be, following the target if it moves meanwhile
+  const animateTimeAxis = () => {
+    const data = iterationData[displayIterationId]
+    if (frame !== null) cancelAnimationFrame(frame)
+    if (!data) {
+      frame = null
+      return
+    }
+    const from = chart.scales.x.max
+    let start = null
+    const step = (now) => {
+      start ??= now
+      const progress = Math.min(1, (now - start) / STRETCH_MILLISECONDS)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const to = targetMax(data)
+      frame = progress < 1 ? requestAnimationFrame(step) : null
+      applyTimeAxis(data, progress < 1 ? from + (to - from) * eased : to)
+      chart.update()
+    }
+    frame = requestAnimationFrame(step)
+  }
+
+  const showLeadTime = (shown) => {
+    leadTimeShown = shown
+    animateTimeAxis()
+  }
 
   const recordSnapshot = (iterationId, timestamp) => {
     const data = iterationData[iterationId]
@@ -178,10 +318,15 @@ const Cfd = (context) => {
       ds.data = points.map((p) => ({ x: p.time, y: p[ds.label] ?? 0 }))
     })
     shownUntil = upToSeconds === Infinity ? (data.history.at(-1)?.time ?? 0) : upToSeconds
+    projection = projectAt(data, points.at(-1))
+    // A running animation takes the new target along by itself
+    if (frame === null) applyTimeAxis(data, targetMax(data))
     chart.update()
   }
 
   const initialize = (detail) => {
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
     displayIterationId = detail.iterationId
     iterationData[detail.iterationId] = {
       startTime: detail.startTime,
@@ -191,14 +336,16 @@ const Cfd = (context) => {
       terminalBands: detail.columns
         .filter((c) => c.columnType === 'done-column' || c.columnType === 'fail-column')
         .map((c) => c.taskName),
+      doneBands: detail.columns.filter((c) => c.columnType === 'done-column').map((c) => c.taskName),
+      failBands: detail.columns.filter((c) => c.columnType === 'fail-column').map((c) => c.taskName),
+      durationSeconds: detail.duration / 1000,
+      endSeconds: undefined,
     }
     selectedTaskId = null
     chart.data.datasets = detail.columns
       .filter((c) => c.columnType !== 'wait-column')
       .reverse()
       .map((c) => createDataset(c.taskName, c.backgroundColor, c.borderColor))
-    chart.options.scales.x.suggestedMax = detail.duration / 1000
-    delete chart.options.scales.x.max
     recordSnapshot(detail.iterationId, detail.startTime)
     render(detail.iterationId)
   }
@@ -228,7 +375,7 @@ const Cfd = (context) => {
     if (!data) return
     recordSnapshot(detail.iterationId, detail.endTime)
     // A fractional max (e.g. 120.001s) makes Chart.js space the ticks evenly up to it, giving 10.00008, 20.0002, ...
-    chart.options.scales.x.max = Math.round(detail.actualDuration / 1000)
+    data.endSeconds = Math.round(detail.actualDuration / 1000)
     if (detail.iterationId === displayIterationId) render(detail.iterationId)
   })
 
@@ -256,6 +403,7 @@ const Cfd = (context) => {
 
   return {
     highlight,
+    showLeadTime,
     initialize,
     update,
     clear,
