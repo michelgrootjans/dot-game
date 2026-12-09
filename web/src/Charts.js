@@ -53,21 +53,22 @@ const initialize = (gameId) => {
   if (!$cfd || !$scatter) return
 
   const cfd = Cfd($cfd)
-  const scatter = ScatterPlot($scatter)
+  // Clicking a card on the board or its dot in the scatter plot highlights both; clicking either again clears it
+  const toggleSelection = (taskId) => {
+    const nextTaskId = scatter.selected() === taskId ? null : taskId
+    document.querySelectorAll('#board .postit.selected').forEach((element) => element.classList.remove('selected'))
+    if (nextTaskId !== null) {
+      document.querySelector(`#board .postit[data-task-id="${nextTaskId}"]`)?.classList.add('selected')
+    }
+    scatter.highlight(nextTaskId)
+  }
+
+  const scatter = ScatterPlot($scatter, { onSelect: toggleSelection })
   let timer = undefined
 
-  // Clicking a card on the board highlights its dot in the scatter plot; clicking it again clears the highlight
   document.getElementById('board')?.addEventListener('click', (event) => {
     const $card = event.target.closest('.postit[data-task-id]')
-    if (!$card) return
-    const wasSelected = $card.classList.contains('selected')
-    document.querySelectorAll('#board .postit.selected').forEach((element) => element.classList.remove('selected'))
-    if (wasSelected) {
-      scatter.highlight(null)
-    } else {
-      $card.classList.add('selected')
-      scatter.highlight($card.dataset.taskId)
-    }
+    if ($card) toggleSelection($card.dataset.taskId)
   })
 
   document.addEventListener('ScrubTo', ({ detail }) => {

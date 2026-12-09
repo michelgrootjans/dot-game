@@ -49,7 +49,7 @@ class WorkItem {
   }
 }
 
-const ScatterPlot = (context) => {
+const ScatterPlot = (context, { onSelect = () => {} } = {}) => {
   // The task whose card was clicked on the board: its dot stands out from the others
   let selectedTaskId = null
   const isSelected = (point) => selectedTaskId !== null && point?.raw?.item?.id === selectedTaskId
@@ -80,6 +80,12 @@ const ScatterPlot = (context) => {
     },
     options: {
       animation: false,
+      onClick: (event, elements, chart) => {
+        const [element] = elements
+        if (!element) return
+        const item = chart.data.datasets[element.datasetIndex].data[element.index]?.item
+        if (item) onSelect(item.id)
+      },
       elements: {
         point: {
           radius: (point) => (isSelected(point) ? 9 : 3),
@@ -228,6 +234,8 @@ const ScatterPlot = (context) => {
     chart.update()
   }
 
+  const selected = () => selectedTaskId
+
   const highlight = (taskId) => {
     selectedTaskId = taskId
     chart.update()
@@ -237,6 +245,7 @@ const ScatterPlot = (context) => {
     update,
     scrubTo,
     highlight,
+    selected,
   }
 }
 
