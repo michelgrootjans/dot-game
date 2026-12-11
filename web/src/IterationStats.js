@@ -57,10 +57,10 @@ const IterationStats = (iterationId, details) => {
   const total = () => success() + defects()
 
   const throughput = (now) => (60 * 1000 * success()) / (now - startTime)
-  // Little's Law: the average WIP since the start over the throughput, in seconds. The throughput counts only done
+  // Little's Law: the average WIP since the start over the throughput, in minutes. The throughput counts only done
   // tasks, so every rejected task makes the lead time per good delivery longer. The elapsed time cancels out.
   const averageWip = (now) => wipAreaUntil(now) / (now - startTime)
-  const leadTime = (now) => (success() === 0 ? Infinity : (60 * averageWip(now)) / throughput(now))
+  const leadTime = (now) => (success() === 0 ? Infinity : averageWip(now) / throughput(now))
 
   return {
     iterationId,
@@ -119,7 +119,7 @@ const initialize = () => {
     $currentIteration.querySelector(`.success`).textContent = currentIteration.success()
     $currentIteration.querySelector(`.wip`).textContent = currentIteration.wip()
     $currentIteration.querySelector(`.throughput`).textContent = round(currentIteration.throughput(detail.timestamp), 2)
-    $currentIteration.querySelector(`.lead-time`).textContent = round(currentIteration.leadTime(detail.timestamp), 1)
+    $currentIteration.querySelector(`.lead-time`).textContent = round(currentIteration.leadTime(detail.timestamp), 2)
   }
 
   document.addEventListener('IterationStarted', ({ detail }) => {
