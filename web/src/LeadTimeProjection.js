@@ -1,7 +1,7 @@
 // Little's Law drawn on the CFD. Freeze the scope at `now`: no more tasks arrive, so everything created so far is
 // all there is to do. The finished curve (done + rejected) keeps rising at the average throughput since the start,
-// counting done tasks only, like the stats do. It meets the frozen scope after WIP / throughput seconds: the predicted
-// lead time of the last task that arrived. The stats show the average lead time instead, from the average WIP.
+// counting done tasks only. It meets the frozen scope after WIP / throughput seconds: the predicted lead time of the
+// last task that arrived. The stats show the measured lead time of the tasks that left the board instead.
 //
 // now: seconds since the iteration started; created, done, rejected: task counts at that time
 const leadTimeProjection = ({ now, created, done, rejected }) => {
