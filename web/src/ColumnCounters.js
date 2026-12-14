@@ -22,10 +22,20 @@ const phoneCounters = ($container) => {
   return [createCounter($title, countedColumns)]
 }
 
+// The board page also shows its current WIP: every card on the board that has not reached Done or Rejected yet
+const wipCounter = ($board) => {
+  const $count = document.getElementById('board-wip')
+  if (!($board && $count)) return []
+  const countedColumns = Array.from($board.querySelectorAll('.tasks'))
+    .filter(($tasks) => !$tasks.closest('.done-column'))
+    .map(($tasks) => $tasks.parentElement)
+  return [{ $count, countedColumns }]
+}
+
 const initialize = () => {
   const $board = document.getElementById('board')
   const $phone = document.querySelector('[data-work-column-id]')
-  const counters = $board ? boardCounters($board) : $phone ? phoneCounters($phone) : []
+  const counters = [...($board ? boardCounters($board) : $phone ? phoneCounters($phone) : []), ...wipCounter($board)]
   if (!counters.length) return
 
   const update = () => {
