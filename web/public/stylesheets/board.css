@@ -149,9 +149,16 @@
     letter-spacing: 0;
 }
 
-/* The board's current WIP, just above the board */
+/* The stats column stretches to the charts' height; its current WIP sits at the bottom, level with the charts' bottoms */
+.stats-column {
+    display: flex;
+    flex-direction: column;
+}
+
+/* The board's current WIP, at the bottom of the stats column */
 .board-wip {
-    margin: 8px 0;
+    margin-top: auto;
+    padding-top: 8px;
     font-weight: 700;
     color: #3d4f6b;
 }
