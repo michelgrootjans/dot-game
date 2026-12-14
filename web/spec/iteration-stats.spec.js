@@ -60,7 +60,7 @@ describe('flow', () => {
     reject('b', 2)
 
     expect(flow(2)).toEqual({ averageWip: 1.5, throughput: 1, leadTime: 1.5 })
-    expect([stats.success(), stats.defects()]).toEqual([1, 1])
+    expect(stats.successRate()).toBe(0.5)
   })
 
   it('shows the share of the cards that left the board as a success', () => {

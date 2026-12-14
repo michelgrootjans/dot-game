@@ -28,7 +28,7 @@ const Task = ({ taskId, timestamp }) => {
 
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0)
 
-// Besides the rejected cards and the success rate, the iteration shows what Little's Law relates: average WIP, throughput and lead time. Little's
+// Besides the success rate, the iteration shows what Little's Law relates: average WIP, throughput and lead time. Little's
 // Law holds exactly over a window that starts and ends with an empty board, because no card then straddles its edges:
 // the area between the arrivals and the departures is both the WIP summed over time and the lead times summed over the
 // cards. The board starts empty. To make it end empty, the stats pretend no more cards come in from now on, and the
@@ -74,8 +74,6 @@ const IterationStats = (iterationId, details) => {
 
   return {
     iterationId,
-    defects,
-    success,
     successRate,
     flow,
     startTask,
@@ -121,7 +119,6 @@ const initialize = () => {
   const updateIteration = (detail) => {
     const show = (selector, text) => ($currentIteration.querySelector(selector).textContent = text)
     const successRate = currentIteration.successRate()
-    show('.defects', currentIteration.defects())
     show('.success', successRate === null ? '-' : `${Math.round(successRate * 100)}%`)
 
     const flow = currentIteration.flow(detail.timestamp)
