@@ -1,4 +1,5 @@
 const Card = require('./Card')
+const CardFlight = require('./CardFlight')
 
 const initialize = () => {
   const columns = Array.from(document.querySelectorAll('[data-column-id]')).reduce((map, item) => {
@@ -7,14 +8,17 @@ const initialize = () => {
   }, {})
 
   document.addEventListener('TaskCreated', ({ detail }) => {
-    columns[detail.column.columnId]?.append(Card.create(detail))
+    const $card = Card.create(detail)
+    CardFlight.born($card)
+    columns[detail.column.columnId]?.append($card)
   })
 
   document.addEventListener('TaskMoved', ({ detail }) => {
     const nextColumn = columns[detail.to.columnId]
 
     if (nextColumn) {
-      nextColumn.append(Card.findOrCreate(detail))
+      const $card = Card.findOrCreate(detail)
+      CardFlight.move($card, () => nextColumn.append($card))
     } else {
       Card.remove(detail)
     }
