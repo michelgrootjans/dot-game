@@ -7,7 +7,7 @@ const column = (columnId) => `<div data-column-id="${columnId}"><h2>${columnId}<
 
 beforeEach(() => {
   document.body.innerHTML = `
-    <h1>The Dot Game <span id="board-wip">0</span></h1>
+    <div>Current WIP <span id="board-wip">0</span></div>
     <div id="board">
       ${column('todo')}
       <div class="board-column-group" data-column-id="dev">

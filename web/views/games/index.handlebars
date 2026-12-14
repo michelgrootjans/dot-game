@@ -1,7 +1,7 @@
 <div class="container-fluid board-page" id="container" data-game-id="{{game.gameId}}">
     <div class="row">
         <div class="col">
-            <h1>{{game.title}} <span class="board-wip">WIP <span id="board-wip" class="column-count">0</span></span></h1>
+            <h1>{{game.title}}</h1>
         </div>
         <div class="col">
             <button id="start-iteration">Start Iteration</button>
@@ -33,6 +33,10 @@
     <div class="row">
         <progress value="" max="" id="progressbar"></progress>
         <input type="range" id="timeline-slider" hidden>
+    </div>
+
+    <div class="row">
+        <div class="col board-wip">Current WIP <span id="board-wip" class="column-count">0</span></div>
     </div>
 
     {{>board}}

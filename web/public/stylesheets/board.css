@@ -149,13 +149,11 @@
     letter-spacing: 0;
 }
 
-/* The board's current WIP next to the game's title */
+/* The board's current WIP, just above the board */
 .board-wip {
-    margin-left: 12px;
-    font-size: 0.5em;
+    margin: 8px 0;
     font-weight: 700;
     color: #3d4f6b;
-    vertical-align: middle;
 }
 
 .board-wip .column-count {
