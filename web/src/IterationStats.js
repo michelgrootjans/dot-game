@@ -20,48 +20,51 @@ const Task = ({ taskId, timestamp }) => {
     rejected: () => state === 'rejected',
     finish: (at) => end('done', at),
     reject: (at) => end('rejected', at),
-    startedBetween: (from, until) => timestamp > from && timestamp <= until,
-    endedBetween: (from, until) => endedAt > from && endedAt <= until,
-    timeInProgress: (from, until) => Math.max(0, Math.min(endedAt, until) - Math.max(timestamp, from)),
-    leadTime: () => endedAt - timestamp,
+    startedBy: (time) => timestamp <= time,
+    endedBy: (time) => endedAt <= time,
+    timeInProgress: (until) => Math.max(0, Math.min(endedAt, until) - timestamp),
   }
 }
 
-// Besides the totals, the iteration measures what Little's Law relates: average WIP, throughput and lead time.
-// Each is measured on its own, so they only agree (WIP = throughput x lead time) while the system is stable: about as
-// many cards come in as go out. They cover the second half of the iteration, to leave out the start-up, and count
-// every card that leaves the board, done or rejected.
+const sum = (numbers) => numbers.reduce((total, number) => total + number, 0)
+
+// Besides the totals, the iteration shows what Little's Law relates: average WIP, throughput and lead time. Little's
+// Law holds exactly over a window that starts and ends with an empty board, because no card then straddles its edges:
+// the area between the arrivals and the departures is both the WIP summed over time and the lead times summed over the
+// cards. The board starts empty. To make it end empty, the stats pretend no more cards come in from now on, and the
+// board drains at the throughput so far. Every card that leaves the board counts, done or rejected.
 const IterationStats = (iterationId, details) => {
   const startTime = details.timestamp
-  let halfTime = startTime + details.duration / 2
   const tasks = []
 
   const findTask = ({ taskId }) => tasks.find((t) => t.taskId === taskId)
   const startTask = (details) => tasks.push(Task(details))
   const finishTask = (details) => findTask(details).finish(details.timestamp)
   const rejectTask = (details) => findTask(details).reject(details.timestamp)
-  // An iteration can be stopped early
-  const finishIteration = ({ timestamp }) => (halfTime = startTime + (timestamp - startTime) / 2)
 
   const defects = () => tasks.filter((t) => t.rejected()).length
   const success = () => tasks.filter((t) => t.done()).length
   const total = () => success() + defects()
 
-  // The measurements from half-time until now, or null before half-time. Times are in minutes
+  // The iteration from its start until the board would be empty, or null as long as no card left the board.
+  // Times are in minutes
   const flow = (now) => {
-    if (!(now > halfTime)) return null
+    const elapsed = now - startTime
+    const created = tasks.filter((t) => t.startedBy(now))
+    const finished = created.filter((t) => t.endedBy(now))
+    if (!(elapsed > 0) || finished.length === 0) return null
 
-    const ended = tasks.filter((t) => t.endedBetween(halfTime, now))
-    const sum = (numbers) => numbers.reduce((total, number) => total + number, 0)
-    const elapsed = now - halfTime
+    const wip = created.length - finished.length
+    const drain = wip / (finished.length / elapsed)
+    const emptyAt = elapsed + drain
+    // The WIP drops in a straight line while the board drains: a triangle
+    const area = sum(created.map((t) => t.timeInProgress(now))) + (wip * drain) / 2
 
     return {
-      cardsIn: tasks.filter((t) => t.startedBetween(halfTime, now)).length,
-      cardsOut: ended.length,
-      averageWip: sum(tasks.map((t) => t.timeInProgress(halfTime, now))) / elapsed,
-      throughput: ended.length / (elapsed / MINUTE),
-      // Measured from the cards that left the board: null as long as there are none
-      leadTime: ended.length === 0 ? null : sum(ended.map((t) => t.leadTime())) / ended.length / MINUTE,
+      averageWip: area / emptyAt,
+      // Equals the throughput so far, as the board drains at that rate
+      throughput: created.length / (emptyAt / MINUTE),
+      leadTime: area / created.length / MINUTE,
     }
   }
 
@@ -74,7 +77,6 @@ const IterationStats = (iterationId, details) => {
     startTask,
     finishTask,
     rejectTask,
-    finishIteration,
   }
 }
 
@@ -87,9 +89,7 @@ const initialize = () => {
   const $toggleDetails = document.getElementById('toggle-details')
 
   const applyAdvancedView = (visible) => {
-    document
-      .querySelectorAll('.stats-advanced.collapse, .toggle-chart.collapse')
-      .forEach((element) => element.classList.toggle('show', visible))
+    document.querySelectorAll('.stats-advanced.collapse, .toggle-chart.collapse').forEach((element) => element.classList.toggle('show', visible))
   }
 
   let visible = !$toggleDetails
@@ -121,10 +121,9 @@ const initialize = () => {
 
     const flow = currentIteration.flow(detail.timestamp)
     const show = (selector, text) => ($currentIteration.querySelector(selector).textContent = text)
-    show('.cards-in-out', flow ? `${flow.cardsIn} / ${flow.cardsOut}` : '-')
     show('.wip', flow ? round(flow.averageWip, 2) : '-')
     show('.throughput', flow ? round(flow.throughput, 2) : '-')
-    show('.lead-time', flow && flow.leadTime !== null ? round(flow.leadTime, 2) : '-')
+    show('.lead-time', flow ? round(flow.leadTime, 2) : '-')
   }
 
   document.addEventListener('IterationStarted', ({ detail }) => {
@@ -144,10 +143,7 @@ const initialize = () => {
     currentIteration.rejectTask(detail)
     updateIteration(detail)
   })
-  document.addEventListener('IterationFinished', ({ detail }) => {
-    currentIteration.finishIteration(detail)
-    updateIteration(detail)
-  })
+  document.addEventListener('IterationFinished', ({ detail }) => updateIteration(detail))
 }
 
 module.exports = {
