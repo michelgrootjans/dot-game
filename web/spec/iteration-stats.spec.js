@@ -60,7 +60,20 @@ describe('flow', () => {
     reject('b', 2)
 
     expect(flow(2)).toEqual({ averageWip: 1.5, throughput: 1, leadTime: 1.5 })
-    expect([stats.success(), stats.defects(), stats.total()]).toEqual([1, 1, 2])
+    expect([stats.success(), stats.defects()]).toEqual([1, 1])
+  })
+
+  it('shows the share of the cards that left the board as a success', () => {
+    const { start, finish, reject, stats } = iteration()
+    expect(stats.successRate()).toBeNull()
+
+    ;['a', 'b', 'c', 'd'].forEach((taskId) => start(taskId, 0))
+    finish('a', 1)
+    finish('b', 1)
+    finish('c', 1)
+    reject('d', 1)
+
+    expect(stats.successRate()).toBe(0.75)
   })
 
   it('ignores cards that come in later', () => {

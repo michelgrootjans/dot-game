@@ -4,9 +4,8 @@
             <div>
                 <div class="iteration-name">&nbsp;</div>
 
-                <div class="total stats-advanced collapse">Total</div>
                 <div class="defects stats-advanced collapse">Rejected</div>
-                <div class="success stats-advanced collapse">Success</div>
+                <div class="success stats-advanced collapse" title="Of the cards that left the board">Success</div>
                 <div class="wip stats-advanced collapse" title="If no more cards came in from now on">Average WIP</div>
                 <div class="throughput" title="Since the start of the iteration">Throughput</div>
                 <div class="lead-time" title="If no more cards came in from now on">Lead Time</div>
@@ -19,9 +18,8 @@
 <template id="iteration-stats-template">
     <div class="iteration current show-previous-iteration">
         <div class="iteration-name"></div>
-        <div class="total stats-advanced collapse">0</div>
         <div class="defects stats-advanced collapse">0</div>
-        <div class="success stats-advanced collapse">0</div>
+        <div class="success stats-advanced collapse">-</div>
         <div class="wip stats-advanced collapse">-</div>
         <div class="throughput">-</div>
         <div class="lead-time">-</div>

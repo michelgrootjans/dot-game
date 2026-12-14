@@ -28,7 +28,7 @@ const Task = ({ taskId, timestamp }) => {
 
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0)
 
-// Besides the totals, the iteration shows what Little's Law relates: average WIP, throughput and lead time. Little's
+// Besides the rejected cards and the success rate, the iteration shows what Little's Law relates: average WIP, throughput and lead time. Little's
 // Law holds exactly over a window that starts and ends with an empty board, because no card then straddles its edges:
 // the area between the arrivals and the departures is both the WIP summed over time and the lead times summed over the
 // cards. The board starts empty. To make it end empty, the stats pretend no more cards come in from now on, and the
@@ -44,7 +44,11 @@ const IterationStats = (iterationId, details) => {
 
   const defects = () => tasks.filter((t) => t.rejected()).length
   const success = () => tasks.filter((t) => t.done()).length
-  const total = () => success() + defects()
+  // The share of the cards that left the board that made it to Done, or null as long as no card left the board
+  const successRate = () => {
+    const left = success() + defects()
+    return left === 0 ? null : success() / left
+  }
 
   // The iteration from its start until the board would be empty, or null as long as no card left the board.
   // Times are in minutes
@@ -72,7 +76,7 @@ const IterationStats = (iterationId, details) => {
     iterationId,
     defects,
     success,
-    total,
+    successRate,
     flow,
     startTask,
     finishTask,
@@ -115,12 +119,12 @@ const initialize = () => {
   }
 
   const updateIteration = (detail) => {
-    $currentIteration.querySelector(`.total`).textContent = currentIteration.total()
-    $currentIteration.querySelector(`.defects`).textContent = currentIteration.defects()
-    $currentIteration.querySelector(`.success`).textContent = currentIteration.success()
+    const show = (selector, text) => ($currentIteration.querySelector(selector).textContent = text)
+    const successRate = currentIteration.successRate()
+    show('.defects', currentIteration.defects())
+    show('.success', successRate === null ? '-' : `${Math.round(successRate * 100)}%`)
 
     const flow = currentIteration.flow(detail.timestamp)
-    const show = (selector, text) => ($currentIteration.querySelector(selector).textContent = text)
     show('.wip', flow ? round(flow.averageWip, 2) : '-')
     show('.throughput', flow ? round(flow.throughput, 2) : '-')
     show('.lead-time', flow ? round(flow.leadTime, 2) : '-')
